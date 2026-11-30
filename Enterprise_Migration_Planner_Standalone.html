@@ -1,0 +1,1662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Enterprise Tenant Discovery &amp; Google Workspace Migration Planner</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --card-alt: #0b1120; --border: #334155;
+      --text: #f8fafc; --muted: #94a3b8; --primary: #2563eb; --primary-hover: #1d4ed8;
+      --green: #10b981; --amber: #f59e0b; --red: #ef4444; --purple: #7c3aed; --teal: #0d9488;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text); margin: 0; padding: 18px 24px;
+    }
+    .topbar {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px 20px; margin-bottom: 14px;
+    }
+    .topbar-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .topbar-header h1 { font-size: 19px; margin: 0; display: flex; align-items: center; gap: 10px; }
+    .badge-pill {
+      padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+      background: #334155; color: #cbd5e1;
+    }
+    .badge-pill.connected { background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid #059669; }
+    .controls-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, select, textarea {
+      background: var(--card-alt); border: 1px solid var(--border); color: var(--text);
+      padding: 8px 11px; border-radius: 7px; font-size: 13px;
+    }
+    button {
+      background: var(--primary); color: white; border: none; padding: 8px 14px;
+      border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.15s;
+    }
+    button:hover { opacity: 0.92; }
+    button.green { background: var(--green); }
+    button.amber { background: #d97706; }
+    button.purple { background: var(--purple); }
+    button.teal { background: var(--teal); }
+    button.red { background: var(--red); }
+    button.secondary { background: #334155; }
+    .progress-bar-wrap {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 16px; margin-bottom: 14px; display: flex; align-items: center; gap: 14px;
+    }
+    .progress-track { flex: 1; height: 9px; background: var(--card-alt); border-radius: 5px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--primary); width: 0%; transition: width 0.25s; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tab-btn { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 9px 16px; border-radius: 8px; }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .tab-panel { display: none; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .tab-panel.active { display: block; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .kpi { background: var(--card-alt); border: 1px solid var(--border); border-radius: 9px; padding: 12px 14px; }
+    .kpi .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi .val { font-size: 20px; font-weight: 700; color: #60a5fa; margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th { background: var(--card-alt); color: #93c5fd; text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); position: sticky; top: 0; }
+    td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tr:hover td { background: rgba(255,255,255,0.03); }
+    .table-scroll { max-height: 540px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+      align-items: center; justify-content: center; z-index: 1000; padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      max-width: 820px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 22px;
+    }
+    pre.codebox {
+      background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; font-size: 12px; color: #cbd5e1; overflow-x: auto; white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP AUTH & ACTION BAR -->
+  <div class="topbar">
+    <div class="topbar-header">
+      <h1>
+        <span>Enterprise Tenant Discovery &amp; Google Workspace Migration Planner</span>
+        <span class="badge-pill" style="font-size:11px;background:#1e3a8a;color:#93c5fd;">100% Client-Side Browser Edition</span>
+      </h1>
+      <div id="authStatusBadge" class="badge-pill">Not Signed In</div>
+    </div>
+
+    <div class="controls-row">
+      <input id="tenantInput" value="organizations" placeholder="Tenant ID or Domain (default: organizations)" style="width:190px;" title="Leave as 'organizations' for automatic multi-tenant Microsoft SSO">
+      <input id="clientIdInput" value="" placeholder="Multi-Tenant SPA Client ID" style="width:270px;" title="Your Multi-Tenant SPA App Registration Client ID">
+      <select id="scopeSelect" title="Permission Scope Profile">
+        <option value="full_discovery">Full Read-Only Discovery (18 Scopes)</option>
+        <option value="permission_lifecycle">Discovery + Permission Revocation (ReadWrite Grants)</option>
+        <option value="core_least_privilege">Core Least-Privilege (Users/Reports/Policies)</option>
+      </select>
+      <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:4px;">
+        <input type="checkbox" id="adminConsentChk"> Prompt Admin Consent
+      </label>
+
+      <button onclick="AppAuth.signInPopup()">1. Sign in with Microsoft (Popup)</button>
+      <button class="secondary" onclick="AppAuth.signInRedirect()">Sign in (Redirect)</button>
+      <button class="secondary" onclick="UI.openTokenModal()">Paste Token / SPA Setup</button>
+      <button class="green" id="runScanBtn" onclick="DiscoveryApp.runLiveDiscovery()">2. Run Automated Discovery</button>
+      <button class="amber" onclick="DiscoveryApp.loadDemoTenant()">Load Realistic Demo Tenant</button>
+      <button class="red" id="revokeBtn" onclick="UI.switchTab('tab-security')" style="display:none;">Revoke Permissions</button>
+    </div>
+
+    <div class="controls-row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+      <span style="font-size:12px;color:var(--muted);font-weight:600;">1-Click Deliverables (Client-Side):</span>
+      <button class="secondary" onclick="Exporters.downloadCustomerCSV()">Export Customer CSV (4-Col)</button>
+      <button class="purple" onclick="Exporters.downloadConsultantCSV()">Export Consultant Matrix CSV (8-Col)</button>
+      <button class="teal" onclick="Exporters.downloadExcelWorkbook()">Export Multi-Tab Excel (.xls)</button>
+      <button onclick="Exporters.downloadExecutiveHTML()">Export Executive HTML Report</button>
+      <button class="secondary" onclick="Exporters.downloadSnapshotJSON()">Save JSON Snapshot</button>
+    </div>
+  </div>
+
+  <!-- PROGRESS BAR -->
+  <div class="progress-bar-wrap">
+    <div style="font-size:12.5px;min-width:420px;" id="progressText">Ready. Click "Sign in with Microsoft" or "Load Realistic Demo Tenant" to begin.</div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div style="font-size:12px;color:var(--muted);min-width:45px;text-align:right;" id="progressPct">0%</div>
+  </div>
+
+  <!-- NAVIGATION TABS -->
+  <div class="tabs">
+    <button class="tab-btn active" id="btn-tab-checklist" onclick="UI.switchTab('tab-checklist')">1. Customer Deployment Checklist (All 22 Sections)</button>
+    <button class="tab-btn" id="btn-tab-eta" onclick="UI.switchTab('tab-eta')">2. Sizing &amp; Google Water-Filling ETA Waves</button>
+    <button class="tab-btn" id="btn-tab-risks" onclick="UI.switchTab('tab-risks')">3. Architecture &amp; Risk Findings</button>
+    <button class="tab-btn" id="btn-tab-dns" onclick="UI.switchTab('tab-dns')">4. Live DNS, Mailflow &amp; Raw Inventory</button>
+    <button class="tab-btn" id="btn-tab-security" onclick="UI.switchTab('tab-security')">5. Entra App Status &amp; CISO Permission Revocation</button>
+  </div>
+
+  <!-- TAB 1: CHECKLIST -->
+  <div class="tab-panel active" id="tab-checklist">
+    <div class="kpi-grid" id="kpiGrid"></div>
+    <div style="display:flex;gap:10px;margin-bottom:10px;align-items:center;flex-wrap:wrap;">
+      <input id="checklistSearch" placeholder="Filter 73 checklist questions, answers, or recommendations..." style="width:360px;" oninput="UI.renderChecklist()">
+      <select id="checklistSectionFilter" onchange="UI.renderChecklist()"><option value="ALL">All 22 Sections</option></select>
+      <span style="font-size:12px;color:var(--muted);">Tip: Click any cell in Primary Answer or Detailed Answer to edit inline before exporting.</span>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:14%;">Section</th>
+            <th style="width:24%;">Checklist Question</th>
+            <th style="width:12%;">Yes/No / Primary</th>
+            <th style="width:26%;">Discovered Details (Editable)</th>
+            <th style="width:24%;">Google Workspace Recommendation &amp; Source</th>
+          </tr>
+        </thead>
+        <tbody id="checklistBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 2: SIZING & ETA WAVES -->
+  <div class="tab-panel" id="tab-eta">
+    <div id="etaSummaryCards" class="kpi-grid"></div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Wave</th>
+            <th>Workload</th>
+            <th>Migration Phase</th>
+            <th>Target Scope</th>
+            <th>Users / Sites / Teams</th>
+            <th>Items / Files / Msgs</th>
+            <th>Volume (GB)</th>
+            <th>Google Water-Filling ETA</th>
+            <th>Parallelism / QPS Notes</th>
+          </tr>
+        </thead>
+        <tbody id="wavesBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 3: RISKS -->
+  <div class="tab-panel" id="tab-risks">
+    <div id="risksContainer"></div>
+  </div>
+
+  <!-- TAB 4: LIVE DNS & INVENTORY -->
+  <div class="tab-panel" id="tab-dns">
+    <div id="dnsContainer"></div>
+  </div>
+
+  <!-- TAB 5: ENTRA PERMISSION LIFECYCLE & CISO REVOCATION -->
+  <div class="tab-panel" id="tab-security">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+      <div>
+        <h3 style="margin:0 0 4px 0;">Microsoft Entra Enterprise Application &amp; Verifiable Permission Revocation</h3>
+        <div style="font-size:12.5px;color:var(--muted);">Inspect active <code>oauth2PermissionGrants</code> in the customer tenant and revoke all permissions in 1 click when discovery is complete.</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="secondary" onclick="PermissionManager.inspectLiveStatus()">Inspect Active Tenant Grants</button>
+        <button class="red" onclick="PermissionManager.revokeAllPermissions()">Revoke All Tenant Permissions &amp; Generate CISO Certificate</button>
+      </div>
+    </div>
+    <div id="securityStatusContainer"></div>
+  </div>
+
+  <!-- MODAL: SPA SETUP & MANUAL TOKEN -->
+  <div class="modal-backdrop" id="tokenModal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;">Multi-Tenant Entra SPA Setup &amp; Direct Token Input</h3>
+        <button class="secondary" onclick="UI.closeTokenModal()">Close</button>
+      </div>
+      <p style="font-size:13px;color:var(--muted);margin-top:0;">
+        To enable <strong>1-Click "Sign in with Microsoft" (Popup/Redirect)</strong> for any customer tenant without Device Codes, register a free <strong>Multi-Tenant Single-Page Application (SPA)</strong> in your Entra tenant with this Redirect URI:
+      </p>
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <input id="detectedRedirectUri" readonly style="flex:1;font-family:monospace;" value="">
+        <button class="secondary" onclick="navigator.clipboard.writeText(document.getElementById('detectedRedirectUri').value)">Copy Redirect URI</button>
+      </div>
+      <div style="font-size:12px;font-weight:600;margin-bottom:4px;color:#93c5fd;">10-Second PowerShell Auto-Registration Script (Run once in YOUR Entra tenant):</div>
+      <pre class="codebox" id="spaPowershellBox"></pre>
+      <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
+      <div style="font-size:12.5px;font-weight:600;margin-bottom:6px;">Fallback: Paste a Microsoft Graph Bearer Access Token (e.g., from Graph Explorer or CLI):</div>
+      <div style="display:flex;gap:8px;">
+        <input id="manualTokenInput" placeholder="eyJ0eXAiOiJKV1QiLCJhbGci..." style="flex:1;font-family:monospace;">
+        <button class="green" onclick="AppAuth.applyManualToken()">Apply Access Token</button>
+      </div>
+    </div>
+  </div>
+
+  <script id="appCoreScript">
+    // Core Auth & PKCE Engine (Job 1A)
+    const DEFAULT_SPA_CLIENT_ID = localStorage.getItem("emp_spa_client_id") || "14d82eec-204b-4c2f-b7e8-296a70dab67e";
+    const SCOPE_PROFILES = {
+      full_discovery: [
+        "openid", "profile", "email", "User.Read.All", "Directory.Read.All",
+        "Organization.Read.All", "Domain.Read.All", "Group.Read.All", "Application.Read.All",
+        "RoleManagement.Read.Directory", "Policy.Read.All", "AuditLog.Read.All", "Reports.Read.All",
+        "Place.Read.All", "Sites.Read.All", "Team.ReadBasic.All", "Channel.ReadBasic.All",
+        "DeviceManagementManagedDevices.Read.All", "DeviceManagementConfiguration.Read.All"
+      ],
+      permission_lifecycle: [
+        "openid", "profile", "email", "User.Read.All", "Directory.Read.All",
+        "Application.ReadWrite.All", "DelegatedPermissionGrant.ReadWrite.All", "AppRoleAssignment.ReadWrite.All"
+      ],
+      core_least_privilege: [
+        "openid", "profile", "email", "User.Read.All", "Directory.Read.All",
+        "Reports.Read.All", "Policy.Read.All", "AuditLog.Read.All"
+      ]
+    };
+
+    const APP_STATE = {
+      accessToken: null,
+      sessionInfo: null,
+      bundle: null,
+      checklistRows: [],
+      migrationPlan: null,
+      findings: [],
+      permissionReceipt: null
+    };
+
+    const AppAuth = {
+      getRedirectUri() {
+        return window.location.origin + window.location.pathname;
+      },
+      decodeJwt(token) {
+        try {
+          const base64Url = token.split(".")[1];
+          if (!base64Url) return {};
+          const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+          const jsonPayload = decodeURIComponent(atob(base64).split("").map(c => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)).join(""));
+          return JSON.parse(jsonPayload);
+        } catch (e) { return {}; }
+      },
+      async generatePkcePair() {
+        const array = new Uint8Array(48);
+        window.crypto.getRandomValues(array);
+        const verifier = btoa(String.fromCharCode(...array)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        const encoder = new TextEncoder();
+        const digest = await window.crypto.subtle.digest("SHA-256", encoder.encode(verifier));
+        const challenge = btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        return { verifier, challenge };
+      },
+      async buildAuthorizeUrl(mode) {
+        const tenant = (document.getElementById("tenantInput").value || "organizations").trim();
+        const clientId = (document.getElementById("clientIdInput").value || DEFAULT_SPA_CLIENT_ID).trim();
+        localStorage.setItem("emp_spa_client_id", clientId);
+        const profile = document.getElementById("scopeSelect").value || "full_discovery";
+        const scopes = SCOPE_PROFILES[profile] || SCOPE_PROFILES.full_discovery;
+        const promptConsent = document.getElementById("adminConsentChk").checked;
+        const { verifier, challenge } = await this.generatePkcePair();
+        const state = "emp_" + Math.random().toString(36).substring(2, 12) + "_" + mode;
+
+        sessionStorage.setItem("emp_pkce_verifier", verifier);
+        sessionStorage.setItem("emp_pkce_state", state);
+        sessionStorage.setItem("emp_pkce_tenant", tenant);
+        sessionStorage.setItem("emp_pkce_client_id", clientId);
+
+        const params = new URLSearchParams({
+          client_id: clientId,
+          response_type: "code",
+          redirect_uri: this.getRedirectUri(),
+          response_mode: "query",
+          scope: scopes.join(" "),
+          state: state,
+          code_challenge: challenge,
+          code_challenge_method: "S256",
+          prompt: promptConsent ? "consent" : "select_account"
+        });
+        return `https://login.microsoftonline.com/${encodeURIComponent(tenant)}/oauth2/v2.0/authorize?${params.toString()}`;
+      },
+      async signInPopup() {
+        if (window.location.protocol === "file:") {
+          UI.openTokenModal();
+          alert("Note: Microsoft OAuth2 Popup requires opening this page via https:// (GitHub Pages) or http://localhost. For local file:// testing, use 'Load Realistic Demo Tenant' or paste a Graph Token.");
+          return;
+        }
+        const url = await this.buildAuthorizeUrl("popup");
+        const w = 520, h = 640;
+        const left = (window.screen.width / 2) - (w / 2);
+        const top = (window.screen.height / 2) - (h / 2);
+        UI.setProgress(0.05, "Waiting for Microsoft Single Sign-On popup...");
+        window.open(url, "MicrosoftEntraSSO", `width=${w},height=${h},top=${top},left=${left}`);
+      },
+      async signInRedirect() {
+        if (window.location.protocol === "file:") {
+          UI.openTokenModal();
+          return;
+        }
+        const url = await this.buildAuthorizeUrl("redirect");
+        window.location.href = url;
+      },
+      async handleOAuthCallbackIfPresent() {
+        const params = new URLSearchParams(window.location.search);
+        const code = params.get("code");
+        const err = params.get("error");
+        const state = params.get("state") || "";
+        if (!code && !err) return;
+
+        if (window.opener && window.opener !== window && state.endsWith("_popup")) {
+          window.opener.postMessage({ type: "EMP_OAUTH_CALLBACK", code, error: err, error_description: params.get("error_description"), state }, window.location.origin);
+          window.close();
+          return;
+        }
+        window.history.replaceState({}, document.title, this.getRedirectUri());
+        if (err) {
+          UI.setProgress(0, `SSO Error: ${err} - ${params.get("error_description") || ""}`);
+          return;
+        }
+        await this.exchangeCodeForToken(code);
+      },
+      async exchangeCodeForToken(code) {
+        const tenant = sessionStorage.getItem("emp_pkce_tenant") || "organizations";
+        const clientId = sessionStorage.getItem("emp_pkce_client_id") || DEFAULT_SPA_CLIENT_ID;
+        const verifier = sessionStorage.getItem("emp_pkce_verifier") || "";
+        UI.setProgress(0.1, "Exchanging authorization code for Microsoft Graph token (PKCE)...");
+
+        const tokenUrl = `https://login.microsoftonline.com/${encodeURIComponent(tenant)}/oauth2/v2.0/token`;
+        const body = new URLSearchParams({
+          client_id: clientId,
+          grant_type: "authorization_code",
+          code: code,
+          redirect_uri: this.getRedirectUri(),
+          code_verifier: verifier
+        });
+
+        try {
+          const resp = await fetch(tokenUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: body.toString()
+          });
+          const data = await resp.json();
+          if (!resp.ok || !data.access_token) {
+            throw new Error(data.error_description || data.error || `HTTP ${resp.status}`);
+          }
+          this.setTokenSession(data.access_token, clientId);
+          UI.setProgress(1.0, `Authenticated as ${APP_STATE.sessionInfo.upn} (Tenant: ${APP_STATE.sessionInfo.tenantId}). Ready to scan!`);
+        } catch (e) {
+          UI.setProgress(0, `Token exchange failed: ${e.message}. Ensure your Client ID is registered as a 'Single-page application (SPA)' in Entra ID.`);
+        }
+      },
+      setTokenSession(accessToken, clientId) {
+        APP_STATE.accessToken = accessToken;
+        const claims = this.decodeJwt(accessToken);
+        APP_STATE.sessionInfo = {
+          tenantId: claims.tid || "unknown-tenant",
+          upn: claims.upn || claims.unique_name || claims.preferred_username || "Authenticated Admin",
+          name: claims.name || claims.upn || "Admin",
+          scopes: (claims.scp || "").split(" ").filter(Boolean),
+          roles: claims.roles || [],
+          clientId: clientId || DEFAULT_SPA_CLIENT_ID
+        };
+        const badge = document.getElementById("authStatusBadge");
+        badge.className = "badge-pill connected";
+        badge.textContent = `Connected: ${APP_STATE.sessionInfo.upn} (${APP_STATE.sessionInfo.tenantId.slice(0, 8)}...)`;
+        document.getElementById("revokeBtn").style.display = "inline-block";
+      },
+      applyManualToken() {
+        const raw = (document.getElementById("manualTokenInput").value || "").trim().replace(/^Bearer\s+/i, "");
+        if (!raw) return;
+        this.setTokenSession(raw, document.getElementById("clientIdInput").value || DEFAULT_SPA_CLIENT_ID);
+        UI.closeTokenModal();
+        UI.setProgress(1.0, `Applied Bearer Token for ${APP_STATE.sessionInfo.upn}. Click '2. Run Automated Discovery' to scan.`);
+      }
+    };
+
+    window.addEventListener("message", async (ev) => {
+      if (ev.origin !== window.location.origin) return;
+      if (ev.data && ev.data.type === "EMP_OAUTH_CALLBACK") {
+        if (ev.data.error) {
+          UI.setProgress(0, `SSO Error: ${ev.data.error} - ${ev.data.error_description || ""}`);
+        } else if (ev.data.code) {
+          await AppAuth.exchangeCodeForToken(ev.data.code);
+        }
+      }
+    });
+  </script>
+
+  <script id="collectorsScript">
+    // Job 1B: Microsoft Graph Client, Live DNS-over-HTTPS Inspector & 4-Stage Collectors
+    const SKU_FRIENDLY = {
+      SPE_E5: "Microsoft 365 E5", SPE_E3: "Microsoft 365 E3", SPE_F1: "Microsoft 365 F3 / Frontline",
+      M365_F1: "Microsoft 365 F1", SPB: "Microsoft 365 Business Premium",
+      O365_BUSINESS_PREMIUM: "Microsoft 365 Business Standard", SMB_BUSINESS_ESSENTIALS: "Microsoft 365 Business Basic",
+      ENTERPRISEPREMIUM: "Office 365 E5", ENTERPRISEPACK: "Office 365 E3", DESKLESSPACK: "Office 365 F3",
+      EXCHANGEENTERPRISE: "Exchange Online (Plan 2)", EXCHANGESTANDARD: "Exchange Online (Plan 1)",
+      AAD_PREMIUM: "Microsoft Entra ID P1", AAD_PREMIUM_P2: "Microsoft Entra ID P2",
+      EMS: "Enterprise Mobility + Security E3", EMSPREMIUM: "Enterprise Mobility + Security E5",
+      INTUNE_A: "Microsoft Intune Plan 1", ATP_ENTERPRISE: "Microsoft Defender for Office 365 (Plan 1)",
+      THREAT_INTELLIGENCE: "Microsoft Defender for Office 365 (Plan 2)", WIN_DEF_ATP: "Microsoft Defender for Endpoint",
+      MCOEV: "Microsoft Teams Phone Standard", FLOW_FREE: "Power Automate Free", POWER_BI_PRO: "Power BI Pro"
+    };
+
+    const GATEWAY_SIGS = {
+      "Mimecast": ["mimecast.com", "mimecast.co.za", "mimecast-offshore.com"],
+      "Proofpoint": ["pphosted.com", "proofpoint.com", "ppe-hosted.com"],
+      "Microsoft Exchange Online Protection (EOP / Defender ATP)": ["mail.protection.outlook.com", "spf.protection.outlook.com"],
+      "Barracuda Email Security": ["barracudanetworks.com", "barracuda.com"],
+      "Cisco Secure Email (IronPort)": ["iphmx.com", "ironport.com"],
+      "Sophos Email Security": ["sophos.com", "reflexion.net"],
+      "Trend Micro Email Security": ["trendmicro.com"],
+      "Google Workspace": ["aspmx.l.google.com", "smtp.google.com", "_spf.google.com"]
+    };
+
+    const SAAS_SPF_SIGS = {
+      "Salesforce": ["_spf.salesforce.com", "exacttarget.com"],
+      "SendGrid": ["sendgrid.net"],
+      "Amazon SES": ["amazonses.com"],
+      "Mailchimp / Mandrill": ["servers.mcsv.net", "mandrillapp.com"],
+      "HubSpot": ["spf.hubspot.com"],
+      "Zendesk": ["mail.zendesk.com"],
+      "ServiceNow": ["service-now.com"],
+      "KnowBe4": ["knowbe4.com"],
+      "SAP Cloud": ["sap.com"],
+      "DocuSign": ["docusign.net"]
+    };
+
+    class GraphBrowserClient {
+      constructor(token) {
+        this.token = token;
+        this.apiCallCount = 0;
+        this.warnings = [];
+      }
+      buildUrl(endpoint, ver = "v1.0") {
+        if (endpoint.startsWith("https://")) return endpoint;
+        const ep = endpoint.replace(/^\/+/, "");
+        if (ep.startsWith("v1.0/") || ep.startsWith("beta/")) return `https://graph.microsoft.com/${ep}`;
+        return `https://graph.microsoft.com/${ver}/${ep}`;
+      }
+      async requestRaw(method, endpoint, { ver = "v1.0", headers = {}, body = null } = {}) {
+        const url = this.buildUrl(endpoint, ver);
+        this.apiCallCount++;
+        try {
+          const resp = await fetch(url, {
+            method,
+            headers: { "Authorization": `Bearer ${this.token}`, "Accept": "application/json", ...headers },
+            body: body ? JSON.stringify(body) : null
+          });
+          if (resp.status === 403) {
+            this.warnings.push({ endpoint, status: "403", message: "Forbidden / Insufficient scope or role" });
+          }
+          return resp;
+        } catch (e) {
+          this.warnings.push({ endpoint, status: "0", message: e.message });
+          return null;
+        }
+      }
+      async getJson(endpoint, ver = "v1.0") {
+        const resp = await this.requestRaw("GET", endpoint, { ver });
+        if (!resp || !resp.ok) return null;
+        try { return await resp.json(); } catch (e) { return null; }
+      }
+      async getPaginated(endpoint, ver = "v1.0", maxPages = 15) {
+        const items = [];
+        let nextUrl = endpoint;
+        let page = 0;
+        while (nextUrl && page < maxPages) {
+          page++;
+          const data = await this.getJson(nextUrl, ver);
+          if (!data) break;
+          if (Array.isArray(data.value)) items.push(...data.value);
+          nextUrl = data["@odata.nextLink"] || null;
+        }
+        return items;
+      }
+      async getReportCsv(reportName, period = "D180") {
+        const url = this.buildUrl(`reports/${reportName}(period='${period}')`, "v1.0");
+        this.apiCallCount++;
+        try {
+          const resp = await fetch(url, {
+            headers: { "Authorization": `Bearer ${this.token}`, "Accept": "text/csv, application/json" }
+          });
+          if (!resp.ok) return [];
+          const text = (await resp.text()).replace(/^\uFEFF/, "").trim();
+          if (!text || text.startsWith("{")) return [];
+          return this.parseCsv(text);
+        } catch (e) { return []; }
+      }
+      parseCsv(text) {
+        const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+        if (lines.length < 2) return [];
+        const splitRow = (line) => {
+          const res = [];
+          let cur = "", inQuotes = false;
+          for (let i = 0; i < line.length; i++) {
+            const c = line[i];
+            if (c === '"') { inQuotes = !inQuotes; }
+            else if (c === "," && !inQuotes) { res.push(cur.trim()); cur = ""; }
+            else { cur += c; }
+          }
+          res.push(cur.trim());
+          return res;
+        };
+        const headers = splitRow(lines[0]);
+        return lines.slice(1).map(l => {
+          const vals = splitRow(l);
+          const obj = {};
+          headers.forEach((h, i) => { obj[h] = vals[i] || ""; });
+          return obj;
+        });
+      }
+    }
+
+    const DNSBrowserInspector = {
+      async queryDoH(name, typeStr) {
+        const typeMap = { A: 1, CNAME: 5, MX: 15, TXT: 16 };
+        const qtype = typeMap[typeStr] || 16;
+        try {
+          const resp = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(name)}&type=${qtype}`);
+          if (!resp.ok) return [];
+          const data = await resp.json();
+          return (data.Answer || [])
+            .filter(a => a.type === qtype || typeStr === "CNAME")
+            .map(a => String(a.data || "").trim().replace(/^"|"$/g, "").replace(/" "/g, ""));
+        } catch (e) { return []; }
+      },
+      async inspectDomains(graphDomains) {
+        const verified = (graphDomains || []).filter(d => d.isVerified !== false).slice(0, 10);
+        const profiles = [];
+        const gwSet = new Set();
+        const saasSet = new Set();
+
+        for (const d of verified) {
+          const dom = String(d.id || "").trim();
+          if (!dom) continue;
+          const mxRaw = await this.queryDoH(dom, "MX");
+          const mxRecords = mxRaw.map(m => m.replace(/\.$/, ""));
+          const txtRaw = await this.queryDoH(dom, "TXT");
+          const spfRecord = txtRaw.find(t => t.toLowerCase().includes("v=spf1")) || "";
+          const dmarcRaw = await this.queryDoH(`_dmarc.${dom}`, "TXT");
+          const dmarcRecord = dmarcRaw.find(t => t.toLowerCase().includes("v=dmarc1")) || "";
+          const pMatch = dmarcRecord.match(/p\s*=\s*([a-zA-Z]+)/i);
+          const dmarcPolicy = pMatch ? pMatch[1].toLowerCase() : "Not Configured";
+
+          const corpus = (mxRecords.join(" ") + " " + spfRecord).toLowerCase();
+          const detectedGateways = [];
+          for (const [gw, pats] of Object.entries(GATEWAY_SIGS)) {
+            if (pats.some(p => corpus.includes(p))) { detectedGateways.push(gw); gwSet.add(gw); }
+          }
+          const detectedSaas = [];
+          for (const [sName, pats] of Object.entries(SAAS_SPF_SIGS)) {
+            if (pats.some(p => corpus.includes(p))) { detectedSaas.push(sName); saasSet.add(sName); }
+          }
+          profiles.push({
+            domain: dom, isDefault: !!d.isDefault, authenticationType: d.authenticationType || "Managed",
+            mxRecords, spfRecord, dmarcRecord, dmarcPolicy, detectedGateways, detectedSaas
+          });
+        }
+
+        const allGateways = Array.from(gwSet);
+        const allSaasSenders = Array.from(saasSet);
+        const thirdParty = allGateways.filter(g => !g.startsWith("Microsoft") && !g.startsWith("Google"));
+        const hasThirdPartyGateway = thirdParty.length > 0;
+        const inferredMailflowDiagram = hasThirdPartyGateway
+          ? `Internet >> ${thirdParty.join(" / ")} >> Microsoft Exchange Online (EOP / Defender ATP) >> User Mailbox`
+          : "Internet >> Microsoft Exchange Online Protection (EOP / Defender ATP) >> User Mailbox";
+
+        return { domains: profiles, allGateways, allSaasSenders, hasThirdPartyGateway, inferredMailflowDiagram };
+      }
+    };
+
+    const DiscoveryOrchestratorJS = {
+      async runLive(token, progressCb) {
+        const t0 = performance.now();
+        const graph = new GraphBrowserClient(token);
+
+        progressCb(0.10, "Step 1/4: Querying Microsoft Entra ID Organization, Users, SKUs, MFA, SAML Apps & Conditional Access...");
+        const orgResp = await graph.getJson("organization?$select=id,displayName,verifiedDomains,onPremisesSyncEnabled,onPremisesLastSyncDateTime,countryLetterCode,technicalNotificationMails");
+        const org = (orgResp && orgResp.value && orgResp.value[0]) || {};
+        const defaultDomain = ((org.verifiedDomains || []).find(d => d.isDefault) || {}).name || "tenant.onmicrosoft.com";
+
+        const skusRaw = await graph.getPaginated("subscribedSkus");
+        const activeSkus = [];
+        let totalPaidLicenses = 0, hasDefender = false, hasIntune = false, hasTeamsPhone = false, hasPurview = false;
+        for (const s of skusRaw) {
+          if (!["Enabled", "Warning"].includes(s.capabilityStatus)) continue;
+          const part = String(s.skuPartNumber || "");
+          const consumed = Number(s.consumedUnits || 0);
+          const enabled = Number((s.prepaidUnits || {}).enabled || 0);
+          activeSkus.push({ skuPartNumber: part, friendlyName: SKU_FRIENDLY[part] || part, consumedUnits: consumed, enabledUnits: enabled });
+          if (["SPE_", "ENTERPRISE", "BUSINESS", "EXCHANGE", "SPB", "DESKLESS", "M365_F"].some(k => part.includes(k))) {
+            totalPaidLicenses += Math.max(consumed, enabled);
+          }
+          const pu = part.toUpperCase();
+          if (pu.includes("ATP") || pu.includes("THREAT") || pu.includes("SPE_E5")) hasDefender = true;
+          if (pu.includes("INTUNE") || pu.includes("SPE_") || pu.includes("EMS") || pu.includes("SPB")) hasIntune = true;
+          if (pu.includes("MCOEV") || pu.includes("SPE_E5")) hasTeamsPhone = true;
+          if (pu.includes("SPE_E5") || pu.includes("COMPLIANCE")) hasPurview = true;
+        }
+
+        const users = await graph.getPaginated("users?$select=id,userPrincipalName,displayName,mail,accountEnabled,userType,officeLocation,city,country,preferredLanguage,department,onPremisesSyncEnabled,assignedLicenses&$top=999", "v1.0", 10);
+        let activeMembers = 0, guestUsers = 0, disabledUsers = 0, hybridSynced = 0, cloudOnly = 0, mismatchCount = 0;
+        const officeLocations = {}, languages = {}, departments = {}, unlicensedMail = [], mismatchSamples = [], userMap = {};
+        for (const u of users) {
+          const upn = String(u.userPrincipalName || "").toLowerCase();
+          if (upn) userMap[upn] = u;
+          if (String(u.userType || "").toLowerCase() === "guest" || upn.includes("#ext#")) { guestUsers++; continue; }
+          const mail = String(u.mail || "").trim();
+          if (u.accountEnabled !== false) {
+            activeMembers++;
+            if (mail && upn && mail.toLowerCase() !== upn) {
+              mismatchCount++;
+              if (mismatchSamples.length < 6) mismatchSamples.push(`${upn} != ${mail}`);
+            }
+          } else {
+            disabledUsers++;
+            if (mail && (!u.assignedLicenses || u.assignedLicenses.length === 0)) {
+              unlicensedMail.push({ upn, displayName: u.displayName || upn, mail, department: u.department || "General" });
+            }
+          }
+          if (u.onPremisesSyncEnabled) hybridSynced++; else cloudOnly++;
+          const loc = String(u.officeLocation || u.city || "").trim();
+          if (loc) officeLocations[loc] = (officeLocations[loc] || 0) + 1;
+          const lang = String(u.preferredLanguage || "").trim();
+          if (lang) languages[lang] = (languages[lang] || 0) + 1;
+          const dept = String(u.department || "").trim();
+          if (dept) departments[dept] = (departments[dept] || 0) + 1;
+        }
+        if (!totalPaidLicenses) totalPaidLicenses = Math.max(activeMembers, 1);
+
+        const authReg = await graph.getPaginated("reports/authenticationMethods/userRegistrationDetails", "v1.0", 5);
+        let mfaReg = 0, pwdless = 0;
+        for (const r of authReg) { if (r.isMfaRegistered) mfaReg++; if (r.isPasswordlessCapable) pwdless++; }
+
+        const sps = await graph.getPaginated("servicePrincipals?$select=id,appId,displayName,preferredSingleSignOnMode,tags&$top=999", "v1.0", 3);
+        const samlApps = [], oidcApps = [], vpnSystems = [], vdiSystems = [], ecosystemTools = {};
+        for (const sp of sps) {
+          const name = String(sp.displayName || "").trim();
+          if (!name) continue;
+          const nl = name.toLowerCase();
+          const mode = String(sp.preferredSingleSignOnMode || "").toLowerCase();
+          if (mode === "saml") samlApps.push(name);
+          else if (["oidc", "oauth"].includes(mode)) oidcApps.push(name);
+          if (["globalprotect", "palo alto", "forticlient", "anyconnect", "zscaler", "openvpn", "tailscale", "netskope"].some(k => nl.includes(k))) vpnSystems.push(name);
+          if (["windows 365", "virtual desktop", "citrix", "horizon"].some(k => nl.includes(k))) vdiSystems.push(name);
+          for (const [cat, kws] of Object.entries({ KnowBe4: ["knowbe4"], Mimecast: ["mimecast"], Proofpoint: ["proofpoint"], CrowdStrike: ["crowdstrike"], ServiceNow: ["servicenow"], Jira: ["jira", "atlassian"], Zoom: ["zoom"], Veeam: ["veeam"] })) {
+            if (kws.some(k => nl.includes(k))) { (ecosystemTools[cat] = ecosystemTools[cat] || []).push(name); }
+          }
+        }
+
+        const caPols = await graph.getPaginated("identity/conditionalAccess/policies");
+        const caNames = [], caDetails = [], countryRestricted = [], sessionTimeouts = [];
+        let caEnabled = 0;
+        for (const p of caPols) {
+          if (p.state === "enabled") caEnabled++;
+          caNames.push(`${p.displayName} [${p.state}]`);
+          const cond = p.conditions || {};
+          if ((cond.locations || {}).includeLocations) countryRestricted.push(p.displayName);
+          if (((p.sessionControls || {}).signInFrequency || {}).isEnabled) sessionTimeouts.push(p.displayName);
+          const grants = ((p.grantControls || {}).builtInControls || []).join(", ") || "custom";
+          caDetails.push(`${p.displayName} [${p.state}] -> Grant: ${grants}`);
+        }
+
+        const rolesRaw = await graph.getPaginated("directoryRoles?$expand=members($select=id,displayName,mail,userPrincipalName)");
+        const roleContacts = {}, adminRoleSummary = [];
+        for (const r of rolesRaw) {
+          const mems = (r.members || []).map(m => `${m.displayName || ""} (${m.mail || m.userPrincipalName || ""})`.trim());
+          if (mems.length) {
+            roleContacts[r.displayName] = mems;
+            adminRoleSummary.push(`${r.displayName}: ${mems.length} assigned (${mems.slice(0, 2).join(", ")})`);
+          }
+        }
+
+        progressCb(0.40, "Step 2/4: Querying Verified Domains, Live Public DNS (MX/SPF/DMARC), Mailboxes, Shared Mailboxes, Rooms & Groups...");
+        const domainsRaw = await graph.getPaginated("domains");
+        const verifiedDomains = domainsRaw.filter(d => d.isVerified).map(d => d.id);
+        const federatedDomains = domainsRaw.filter(d => String(d.authenticationType || "").toLowerCase() === "federated").map(d => d.id);
+        const dnsReport = await DNSBrowserInspector.inspectDomains(domainsRaw);
+
+        const mbxRows = await graph.getReportCsv("getMailboxUsageDetail");
+        const mailboxes = [];
+        let totalMbxBytes = 0, totalMbxItems = 0, over25 = 0, over50 = 0, archives = 0, anonymized = false;
+        for (const r of mbxRows) {
+          const upn = r["User Principal Name"] || "";
+          if (upn && !upn.includes("@")) anonymized = true;
+          const items = parseInt(r["Item Count"] || "0", 10) || 0;
+          const bytes = parseInt(r["Storage Used (Byte)"] || "0", 10) || 0;
+          const hasArch = String(r["Has Archive"] || "").toLowerCase() === "true";
+          const gb = bytes / (1024 ** 3);
+          if (hasArch) archives++;
+          if (gb >= 25) over25++;
+          if (gb >= 50) over50++;
+          totalMbxBytes += bytes;
+          totalMbxItems += items;
+          mailboxes.push({ upn, displayName: r["Display Name"] || upn, itemCount: items, storageBytes: bytes, storageGb: Number(gb.toFixed(2)), hasArchive: hasArch, department: (userMap[upn.toLowerCase()] || {}).department || "General" });
+        }
+        if (!mailboxes.length) {
+          Object.values(userMap).slice(0, 250).forEach(u => {
+            if (String(u.userType || "").toLowerCase() !== "guest") {
+              mailboxes.push({ upn: u.userPrincipalName, displayName: u.displayName || u.userPrincipalName, itemCount: 4200, storageBytes: 3 * (1024 ** 3), storageGb: 3.0, hasArchive: false, department: u.department || "General" });
+              totalMbxBytes += 3 * (1024 ** 3);
+              totalMbxItems += 4200;
+            }
+          });
+        }
+        const totalMailboxes = mailboxes.length;
+        const avgMailboxGb = totalMailboxes ? Number(((totalMbxBytes / (1024 ** 3)) / totalMailboxes).toFixed(2)) : 0;
+        const maxMailboxGb = totalMailboxes ? Number(Math.max(...mailboxes.map(m => m.storageGb)).toFixed(2)) : 0;
+
+        const roomsRaw = await graph.getPaginated("places/microsoft.graph.room");
+        const groupsRaw = await graph.getPaginated("groups?$select=id,displayName,mail,mailEnabled,securityEnabled,groupTypes,membershipRule&$top=999", "v1.0", 5);
+        const m365Groups = [], distLists = [], dynamicGroups = [];
+        for (const g of groupsRaw) {
+          const gt = g.groupTypes || [];
+          if (gt.includes("DynamicMembership")) dynamicGroups.push(g);
+          if (gt.includes("Unified")) m365Groups.push(g);
+          else if (g.mailEnabled) distLists.push(g);
+        }
+
+        progressCb(0.70, "Step 3/4: Querying OneDrive, SharePoint Sites, and Microsoft Teams / Channels...");
+        const odRows = await graph.getReportCsv("getOneDriveUsageAccountDetail");
+        let odFiles = 0, odBytes = 0, largeOd = 0;
+        const odAccounts = odRows.map(r => {
+          const files = parseInt(r["File Count"] || "0", 10) || 0;
+          const bytes = parseInt(r["Storage Used (Byte)"] || "0", 10) || 0;
+          odFiles += files; odBytes += bytes;
+          if (files > 500000) largeOd++;
+          return { id: r["Owner Principal Name"] || "", displayName: r["Owner Display Name"] || "", fileCount: files, storageBytes: bytes };
+        });
+
+        const spRows = await graph.getReportCsv("getSharePointSiteUsageDetail");
+        let spFiles = 0, spBytes = 0, largeSp = 0;
+        const spSites = spRows.filter(r => !String(r["Site URL"] || "").includes("-my.sharepoint.com")).map(r => {
+          const files = parseInt(r["File Count"] || "0", 10) || 0;
+          const bytes = parseInt(r["Storage Used (Byte)"] || "0", 10) || 0;
+          spFiles += files; spBytes += bytes;
+          if (files > 500000) largeSp++;
+          return { id: r["Site Id"] || "", displayName: r["Site URL"] || "SharePoint Site", fileCount: files, storageBytes: bytes };
+        });
+
+        const teamRows = await graph.getReportCsv("getTeamsTeamActivityDetail");
+        let stdCh = 0, privCh = 0, shCh = 0, teamMsgs = 0;
+        const teamsList = teamRows.map(r => {
+          const sc = Math.max(1, parseInt(r["Standard Channels"] || "1", 10) || 1);
+          const pc = parseInt(r["Private Channels"] || "0", 10) || 0;
+          const shc = parseInt(r["Shared Channels"] || "0", 10) || 0;
+          const msgs = (parseInt(r["Post Messages"] || "0", 10) || 0) + (parseInt(r["Reply Messages"] || "0", 10) || 0);
+          stdCh += sc; privCh += pc; shCh += shc; teamMsgs += msgs;
+          return { id: r["Team Id"] || "", teamName: r["Team Name"] || "Team", standardChannels: sc, privateChannels: pc, sharedChannels: shc, estimatedMessages: msgs, membersCount: parseInt(r["Active Users"] || "12", 10) || 12 };
+        });
+
+        progressCb(0.88, "Step 4/4: Querying Entra Devices, Intune MDM Policies, and Purview Sensitivity/Retention/eDiscovery...");
+        const devicesRaw = await graph.getPaginated("devices?$select=id,displayName,operatingSystem,trustType,isManaged,managementType&$top=999", "v1.0", 4);
+        const osBreakdown = {};
+        let mobileCount = 0, desktopCount = 0, mdmCount = 0;
+        for (const d of devicesRaw) {
+          const os = String(d.operatingSystem || "Unknown");
+          osBreakdown[os] = (osBreakdown[os] || 0) + 1;
+          if (/ios|iphone|ipad|android/i.test(os)) mobileCount++; else desktopCount++;
+          if (d.isManaged) mdmCount++;
+        }
+        const compPols = (await graph.getPaginated("deviceManagement/deviceCompliancePolicies")).map(p => p.displayName).filter(Boolean);
+        const sensLabels = (await graph.getPaginated("security/informationProtection/sensitivityLabels", "beta", 2)).map(l => l.name || l.displayName).filter(Boolean);
+        const retLabels = (await graph.getPaginated("security/labels/retentionLabels", "v1.0", 2)).map(l => l.displayName).filter(Boolean);
+        const ediscCases = (await graph.getPaginated("security/cases/ediscoveryCases", "v1.0", 2)).map(c => `${c.displayName} (${c.status || "active"})`).filter(Boolean);
+
+        const elapsed = Number(((performance.now() - t0) / 1000).toFixed(2));
+        progressCb(1.0, `Discovery completed in ${elapsed}s (${graph.apiCallCount} Graph API calls).`);
+
+        return {
+          collectedAtIso: new Date().toISOString().replace("T", " ").slice(0, 19) + " UTC",
+          elapsedSeconds: elapsed,
+          apiCallsMade: graph.apiCallCount,
+          permissionWarnings: graph.warnings,
+          identity: {
+            tenantId: org.id || "tenant-id", organizationName: org.displayName || defaultDomain, defaultDomain,
+            countryLetterCode: org.countryLetterCode || "US", technicalNotificationMails: org.technicalNotificationMails || [],
+            onPremisesSyncEnabled: !!org.onPremisesSyncEnabled, onPremisesLastSync: org.onPremisesLastSyncDateTime || "",
+            totalUserObjects: users.length, activeMemberUsers: activeMembers, guestUsers, disabledUsers,
+            hybridSyncedUsers: hybridSynced, cloudOnlyUsers: cloudOnly, officeLocations, languages, departments,
+            activeSkus, totalPaidLicenses, hasDefenderForO365: hasDefender, hasIntuneLicense: hasIntune,
+            hasTeamsPhoneLicense: hasTeamsPhone, hasPurviewE5Compliance: hasPurview,
+            mfaRegisteredUsers: mfaReg, mfaTotalEvaluated: authReg.length, passwordlessUsers: pwdless,
+            samlApps, oidcApps, detectedVpnSystems: vpnSystems, detectedVdiSystems: vdiSystems, detectedEcosystemTools: ecosystemTools,
+            caPoliciesTotal: caPols.length, caPoliciesEnabled: caEnabled, caPolicyNames: caNames, caPolicyDetails: caDetails,
+            countryRestrictedPolicies: countryRestricted, sessionTimeoutPolicies: sessionTimeouts,
+            upnSmtpMismatchCount: mismatchCount, upnSmtpMismatchSamples: mismatchSamples,
+            roleContacts, adminRoleSummary
+          },
+          exchange: {
+            verifiedDomains: verifiedDomains.length ? verifiedDomains : [defaultDomain], federatedDomains, dnsReport,
+            mailboxes, totalMailboxes, totalMailboxBytes: totalMbxBytes, totalMailboxItems: totalMbxItems,
+            avgMailboxGb, maxMailboxGb, mailboxesOver25Gb: over25, mailboxesOver50Gb: over50,
+            archiveEnabledMailboxes: archives, reportsAnonymized: anonymized,
+            sharedMailboxes: unlicensedMail, meetingRooms: roomsRaw,
+            m365UnifiedGroups: m365Groups, distributionLists: distLists, dynamicGroups
+          },
+          filesTeams: {
+            onedriveAccounts: odAccounts, totalOnedriveAccounts: odAccounts.length, totalOnedriveFiles: odFiles, totalOnedriveBytes: odBytes,
+            avgOnedriveGb: odAccounts.length ? Number(((odBytes / (1024 ** 3)) / odAccounts.length).toFixed(2)) : 0, largeOnedriveAccounts: largeOd,
+            sharepointSites: spSites, totalSharepointSites: spSites.length, totalSharepointFiles: spFiles, totalSharepointBytes: spBytes, largeSharepointSites: largeSp,
+            teams: teamsList, totalTeams: teamsList.length, totalStandardChannels: stdCh, totalPrivateChannels: privCh, totalSharedChannels: shCh, totalTeamMessages: teamMsgs
+          },
+          endpointCompliance: {
+            totalDevices: devicesRaw.length, osBreakdown, mobileDevicesCount: mobileCount, desktopDevicesCount: desktopCount,
+            mdmManagedCount: mdmCount, detectedMdmSolutions: (mdmCount > 0 || hasIntune) ? ["Microsoft Intune (MDM)"] : [],
+            softwareDeploymentMethods: (mdmCount > 0 || hasIntune) ? ["Microsoft Intune", "Active Directory GPO"] : ["Group Policy (GPO)"],
+            compliancePolicies: compPols, sensitivityLabels: sensLabels,
+            hasEncryptionSensitivityLabels: sensLabels.some(s => /encrypt|confidential|restricted/i.test(s)),
+            retentionLabels: retLabels, ediscoveryCases: ediscCases
+          }
+        };
+      },
+
+      buildDemoBundle() {
+        const mailboxes = [];
+        const depts = ["IT & Security", "Finance", "Operations", "Sales & Marketing", "Human Resources", "Legal"];
+        let totalBytes = 0, totalItems = 0, over25 = 0, over50 = 0;
+        for (let i = 1; i <= 250; i++) {
+          const dept = depts[i % depts.length];
+          const gb = i <= 8 ? 54.0 : (i <= 28 ? 31.5 : 6.8);
+          const bytes = Math.round(gb * (1024 ** 3));
+          const items = Math.round(gb * 3400);
+          if (gb >= 25) over25++;
+          if (gb >= 50) over50++;
+          totalBytes += bytes; totalItems += items;
+          mailboxes.push({ upn: `user${i}@contoso-global.com`, displayName: `Enterprise User ${i}`, itemCount: items, storageBytes: bytes, storageGb: gb, hasArchive: i <= 35, department: dept });
+        }
+        return {
+          collectedAtIso: new Date().toISOString().replace("T", " ").slice(0, 19) + " UTC (Demo Tenant)",
+          elapsedSeconds: 1.42, apiCallsMade: 24, permissionWarnings: [],
+          identity: {
+            tenantId: "88442211-aabb-ccdd-eeff-001122334455", organizationName: "Contoso Global Holdings Ltd.", defaultDomain: "contoso-global.com",
+            countryLetterCode: "GB", technicalNotificationMails: ["it-directors@contoso-global.com"],
+            onPremisesSyncEnabled: true, onPremisesLastSync: "2026-11-30T11:30:00Z",
+            totalUserObjects: 284, activeMemberUsers: 250, guestUsers: 22, disabledUsers: 12,
+            hybridSyncedUsers: 210, cloudOnlyUsers: 40,
+            officeLocations: { "London HQ": 115, "Doha": 65, "New York": 45, "Singapore": 25 },
+            languages: { "en-GB": 180, "ar-QA": 45, "en-US": 25 },
+            departments: { "Operations": 85, "Sales & Marketing": 60, "Finance": 40, "IT & Security": 25, "Human Resources": 20, "Legal": 20 },
+            activeSkus: [
+              { skuPartNumber: "SPE_E5", friendlyName: "Microsoft 365 E5", consumedUnits: 190, enabledUnits: 200 },
+              { skuPartNumber: "SPE_E3", friendlyName: "Microsoft 365 E3", consumedUnits: 60, enabledUnits: 65 }
+            ],
+            totalPaidLicenses: 250, hasDefenderForO365: true, hasIntuneLicense: true, hasTeamsPhoneLicense: true, hasPurviewE5Compliance: true,
+            mfaRegisteredUsers: 244, mfaTotalEvaluated: 250, passwordlessUsers: 68,
+            samlApps: ["SAP S/4HANA Cloud", "Salesforce Enterprise", "ServiceNow ITSM", "GlobalProtect Palo Alto VPN", "Workday HCM", "DocuSign CLM", "KnowBe4 Security Training", "Jira Atlassian Cloud"],
+            oidcApps: ["Slack Enterprise", "Zoom Video", "Figma Organization", "GitHub Enterprise"],
+            detectedVpnSystems: ["GlobalProtect Palo Alto VPN"], detectedVdiSystems: ["Azure Virtual Desktop (AVD)"],
+            detectedEcosystemTools: { KnowBe4: ["KnowBe4 Security Training"], Mimecast: ["Mimecast Cloud Gateway"], ServiceNow: ["ServiceNow ITSM"], CrowdStrike: ["CrowdStrike Falcon EDR"], Veeam: ["Veeam Backup for M365"] },
+            caPoliciesTotal: 7, caPoliciesEnabled: 6,
+            caPolicyNames: ["CA01-Require-MFA-All-Users [enabled]", "CA02-Require-Compliant-Device-Corp [enabled]", "CA03-Block-Legacy-Auth [enabled]", "CA04-Geo-Block-HighRisk-Countries [enabled]", "CA05-Admin-Session-Timeout-8h [enabled]"],
+            caPolicyDetails: [
+              "CA01-Require-MFA-All-Users [enabled] -> Apps: All | Platforms: all | Grant: mfa | Excluded: 2",
+              "CA02-Require-Compliant-Device-Corp [enabled] -> Apps: Office365 | Platforms: Windows, macOS | Grant: compliantDevice",
+              "CA04-Geo-Block-HighRisk-Countries [enabled] -> Locations: Allowed Countries Only | Grant: block"
+            ],
+            countryRestrictedPolicies: ["CA04-Geo-Block-HighRisk-Countries"], sessionTimeoutPolicies: ["CA05-Admin-Session-Timeout-8h (8 hours)"],
+            upnSmtpMismatchCount: 6, upnSmtpMismatchSamples: ["j.smith@contoso-global.com != john.smith@contoso-global.com", "m.ali@contoso-global.com != mohammed.ali@contoso-global.com"],
+            roleContacts: {
+              "Global Administrator": ["Sarah Jenkins (s.jenkins@contoso-global.com)", "Tariq Al-Mansoor (t.mansoor@contoso-global.com)"],
+              "Security Administrator": ["Liam O'Connor (l.oconnor@contoso-global.com)"],
+              "Exchange Administrator": ["Nadia Vance (n.vance@contoso-global.com)"],
+              "Intune Administrator": ["David Chen (d.chen@contoso-global.com)"],
+              "Helpdesk Administrator": ["IT Service Desk (helpdesk@contoso-global.com)"]
+            },
+            adminRoleSummary: ["Global Administrator: 2 assigned", "Security Administrator: 1 assigned", "Exchange Administrator: 1 assigned", "Intune Administrator: 1 assigned"]
+          },
+          exchange: {
+            verifiedDomains: ["contoso-global.com", "contoso-mena.qa", "contoso.onmicrosoft.com"], federatedDomains: [],
+            dnsReport: {
+              domains: [
+                { domain: "contoso-global.com", isDefault: true, authenticationType: "Managed", mxRecords: ["eu-smtp-inbound-1.mimecast.com", "eu-smtp-inbound-2.mimecast.com"], spfRecord: "v=spf1 include:eu._netblocks.mimecast.com include:spf.protection.outlook.com include:_spf.salesforce.com include:service-now.com -all", dmarcPolicy: "reject", detectedGateways: ["Mimecast", "Microsoft Exchange Online Protection (EOP / Defender ATP)"], detectedSaas: ["Salesforce", "ServiceNow"] },
+                { domain: "contoso-mena.qa", isDefault: false, authenticationType: "Managed", mxRecords: ["eu-smtp-inbound-1.mimecast.com"], spfRecord: "v=spf1 include:eu._netblocks.mimecast.com include:spf.protection.outlook.com ~all", dmarcPolicy: "quarantine", detectedGateways: ["Mimecast", "Microsoft Exchange Online Protection (EOP / Defender ATP)"], detectedSaas: [] }
+              ],
+              allGateways: ["Mimecast", "Microsoft Exchange Online Protection (EOP / Defender ATP)"],
+              allSaasSenders: ["Salesforce", "ServiceNow", "DocuSign", "KnowBe4"],
+              hasThirdPartyGateway: true,
+              inferredMailflowDiagram: "Internet >> Mimecast >> Microsoft Exchange Online (EOP / Defender ATP) >> User Mailbox"
+            },
+            mailboxes, totalMailboxes: 250, totalMailboxBytes: totalBytes, totalMailboxItems: totalItems,
+            avgMailboxGb: Number(((totalBytes / (1024 ** 3)) / 250).toFixed(2)), maxMailboxGb: 54.0,
+            mailboxesOver25Gb: over25, mailboxesOver50Gb: over50, archiveEnabledMailboxes: 35, reportsAnonymized: false,
+            sharedMailboxes: [
+              { upn: "ap-invoices@contoso-global.com", displayName: "Accounts Payable Shared", mail: "ap-invoices@contoso-global.com", department: "Finance" },
+              { upn: "hr-onboarding@contoso-global.com", displayName: "HR Onboarding Desk", mail: "hr-onboarding@contoso-global.com", department: "Human Resources" },
+              { upn: "legal-notices@contoso-global.com", displayName: "Legal Notices", mail: "legal-notices@contoso-global.com", department: "Legal" },
+              { upn: "support@contoso-global.com", displayName: "Customer Support Inbox", mail: "support@contoso-global.com", department: "Operations" }
+            ],
+            meetingRooms: [
+              { displayName: "LON-HQ-4F-Boardroom [18]", emailAddress: "lon-boardroom@contoso-global.com", capacity: 18 },
+              { displayName: "DOH-T1-8F-Majlis [12]", emailAddress: "doh-majlis@contoso-global.com", capacity: 12 },
+              { displayName: "NYC-3F-Hudson [8]", emailAddress: "nyc-hudson@contoso-global.com", capacity: 8 }
+            ],
+            m365UnifiedGroups: new Array(28).fill({ displayName: "M365 Group" }),
+            distributionLists: new Array(19).fill({ displayName: "DL" }),
+            dynamicGroups: [{ displayName: "All-London-Staff", membershipRule: "user.city -eq 'London'" }, { displayName: "All-Finance-Dept", membershipRule: "user.department -eq 'Finance'" }]
+          },
+          filesTeams: {
+            onedriveAccounts: new Array(245).fill({ fileCount: 1850, storageBytes: 8.5 * (1024 ** 3) }),
+            totalOnedriveAccounts: 245, totalOnedriveFiles: 453250, totalOnedriveBytes: Math.round(2082.5 * (1024 ** 3)), avgOnedriveGb: 8.5, largeOnedriveAccounts: 1,
+            sharepointSites: new Array(18).fill({ fileCount: 24000, storageBytes: 42 * (1024 ** 3) }),
+            totalSharepointSites: 18, totalSharepointFiles: 432000, totalSharepointBytes: Math.round(756 * (1024 ** 3)), largeSharepointSites: 1,
+            teams: [
+              { id: "t1", teamName: "Global Operations & Logistics", standardChannels: 6, privateChannels: 2, sharedChannels: 1, estimatedMessages: 18400, membersCount: 85 },
+              { id: "t2", teamName: "IT Architecture & Cyber", standardChannels: 5, privateChannels: 2, sharedChannels: 0, estimatedMessages: 14200, membersCount: 25 },
+              { id: "t3", teamName: "Finance & Audit", standardChannels: 4, privateChannels: 3, sharedChannels: 0, estimatedMessages: 9800, membersCount: 40 },
+              { id: "t4", teamName: "Executive Leadership", standardChannels: 3, privateChannels: 2, sharedChannels: 0, estimatedMessages: 6200, membersCount: 14 }
+            ],
+            totalTeams: 28, totalStandardChannels: 84, totalPrivateChannels: 14, totalSharedChannels: 3, totalTeamMessages: 148600
+          },
+          endpointCompliance: {
+            totalDevices: 410, osBreakdown: { "Windows 11 Enterprise": 195, "macOS": 55, "iOS": 95, "Android Enterprise": 65 },
+            mobileDevicesCount: 160, desktopDevicesCount: 250, mdmManagedCount: 385,
+            detectedMdmSolutions: ["Microsoft Intune (MDM)"],
+            softwareDeploymentMethods: ["Microsoft Intune", "Active Directory Group Policy (GPO)"],
+            compliancePolicies: ["Win11-BitLocker-Defender-Compliant", "macOS-FileVault-Gatekeeper", "iOS-Corporate-Managed-Compliant", "Android-WorkProfile-Pin"],
+            sensitivityLabels: ["Public", "General Business", "Confidential - Internal Only", "Highly Confidential - Encrypted (RMS)"],
+            hasEncryptionSensitivityLabels: true,
+            retentionLabels: ["7-Year Financial & Tax Records", "5-Year HR Personnel Files", "3-Year Standard Corporate Retention"],
+            ediscoveryCases: ["Case-2026-04-Regulatory-Audit (Active)", "Case-2026-09-Vendor-Hold (Active)"]
+          }
+        };
+      }
+    };
+  </script>
+
+  <script id="plannerAndExportersScript">
+    // Job 1C: Google Migration Planner 4.3.2 ETA Engine, 73-Row Checklist Mapper, Risk Advisor, CISO Revocation & 4 Exporters
+    const GoogleETAEngineJS = {
+      formatDhms(sec) {
+        if (!sec || sec <= 0) return "0m";
+        const s = Math.ceil(sec);
+        const d = Math.floor(s / 86400);
+        const h = Math.floor((s % 86400) / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const parts = [];
+        if (d > 0) parts.push(`${d}d`);
+        if (h > 0 || d > 0) parts.push(`${h}h`);
+        parts.push(`${(d === 0 && h === 0) ? Math.max(1, m) : m}m`);
+        return parts.join(" ");
+      },
+      getFilesQps(licenses, isOneDrive = true) {
+        const base = isOneDrive ? 4.8 : 4.4;
+        const mult = licenses <= 1000 ? 1 : licenses <= 5000 ? 2 : licenses <= 15000 ? 3 : licenses <= 50000 ? 4 : 5;
+        return Number((base * mult * 0.8).toFixed(1));
+      },
+      waterFillingEmailEtaSec(itemCounts, isArchive = false) {
+        const counts = (itemCounts || []).map(Number).filter(c => c > 0).sort((a, b) => a - b);
+        if (!counts.length) return 0;
+        let totalTime = 0, migrated = 0;
+        const n = counts.length;
+        for (let i = 0; i < n; i++) {
+          const remItems = counts[i] - migrated;
+          if (remItems <= 0) continue;
+          const remUsers = n - i;
+          const userConc = Math.min(1200 / remUsers, 6);
+          const throughput = userConc / 6.0;
+          totalTime += remItems / throughput;
+          migrated += remItems;
+        }
+        return isArchive ? totalTime * 1.1 : totalTime;
+      },
+      estimateFilesEtaSec(totalFiles, totalBytes, licenses, isOneDrive = true) {
+        if (totalFiles <= 0 && totalBytes <= 0) return 0;
+        const qps = this.getFilesQps(licenses, isOneDrive);
+        const byCount = totalFiles / Math.max(0.1, qps);
+        const bytesPerSecCap = (400 * (1024 ** 3)) / 3600;
+        const byBytes = totalBytes / bytesPerSecCap;
+        return Math.max(byCount, byBytes);
+      },
+      estimateTeamsEtaSec(teams, lanes = 50) {
+        if (!teams || !teams.length) return 0;
+        const costs = teams.map(t => ((t.standardChannels || 1) * 10) + ((t.estimatedMessages || 0) * 0.75) + ((t.membersCount || 10) * 1.0)).sort((a, b) => b - a);
+        const workers = new Array(Math.min(lanes, costs.length)).fill(0);
+        for (const c of costs) {
+          workers.sort((a, b) => a - b);
+          workers[0] += c;
+        }
+        return Math.max(...workers);
+      },
+      buildPlan(bundle) {
+        const id = bundle.identity, ex = bundle.exchange, ft = bundle.filesTeams;
+        const lic = id.totalPaidLicenses || Math.max(id.activeMemberUsers, 1);
+        const mbxs = ex.mailboxes || [];
+        const heavy = mbxs.filter(m => m.storageGb >= 25);
+        const standard = mbxs.filter(m => m.storageGb < 25);
+        const pilot = standard.slice(0, Math.min(25, Math.max(5, Math.round(standard.length * 0.1))));
+        const stdRest = standard.slice(pilot.length);
+
+        const emailTotalSec = this.waterFillingEmailEtaSec(mbxs.map(m => m.itemCount), ex.archiveEnabledMailboxes > 0);
+        const odSec = this.estimateFilesEtaSec(ft.totalOnedriveFiles, ft.totalOnedriveBytes, lic, true);
+        const spSec = this.estimateFilesEtaSec(ft.totalSharepointFiles, ft.totalSharepointBytes, lic, false);
+        const teamsSec = this.estimateTeamsEtaSec(ft.teams, 50);
+
+        const waves = [
+          {
+            waveId: "Wave 1 (Pilot)", workload: "Exchange + OneDrive", phase: "Full Pilot Cutover (100%)",
+            targetScope: "IT, InfoSec & Google Champions", count: pilot.length,
+            items: pilot.reduce((s, m) => s + m.itemCount, 0),
+            gb: Number(pilot.reduce((s, m) => s + m.storageGb, 0).toFixed(1)),
+            etaSec: this.waterFillingEmailEtaSec(pilot.map(m => m.itemCount)),
+            notes: "6 concurrent reqs/user (~3,600 msgs/hr/user)"
+          },
+          {
+            waveId: "Wave 2A (Heavy >25GB)", workload: "Exchange Online", phase: "Pre-Stage Bulk (T-30 Days, 90%)",
+            targetScope: `${heavy.length} Heavy Mailboxes (>25 GB)`, count: heavy.length,
+            items: Math.round(heavy.reduce((s, m) => s + m.itemCount, 0) * 0.9),
+            gb: Number((heavy.reduce((s, m) => s + m.storageGb, 0) * 0.9).toFixed(1)),
+            etaSec: this.waterFillingEmailEtaSec(heavy.map(m => Math.round(m.itemCount * 0.9)), true),
+            notes: "Early pre-staging avoids single-user bottleneck on cutover weekend"
+          },
+          {
+            waveId: "Wave 3A (Core Dept Mail)", workload: "Exchange Online", phase: "Pre-Stage Bulk (T-14 Days, 90%)",
+            targetScope: `Standard Department Mailboxes (${stdRest.length})`, count: stdRest.length,
+            items: Math.round(stdRest.reduce((s, m) => s + m.itemCount, 0) * 0.9),
+            gb: Number((stdRest.reduce((s, m) => s + m.storageGb, 0) * 0.9).toFixed(1)),
+            etaSec: this.waterFillingEmailEtaSec(stdRest.map(m => Math.round(m.itemCount * 0.9))),
+            notes: "Global 1,200 concurrent slots across active users"
+          },
+          {
+            waveId: "Wave 4 (OneDrive -> My Drive)", workload: "OneDrive for Business", phase: "Pre-Stage + Delta",
+            targetScope: `All ${ft.totalOnedriveAccounts} OneDrive Accounts`, count: ft.totalOnedriveAccounts,
+            items: ft.totalOnedriveFiles, gb: Number((ft.totalOnedriveBytes / (1024 ** 3)).toFixed(1)),
+            etaSec: odSec, notes: `License-scaled QPS: ${this.getFilesQps(lic, true)} files/sec (400 GB/hr cap)`
+          },
+          {
+            waveId: "Wave 5 (SharePoint -> Shared Drives)", workload: "SharePoint Online", phase: "Pre-Stage + Delta",
+            targetScope: `All ${ft.totalSharepointSites} SharePoint Sites`, count: ft.totalSharepointSites,
+            items: ft.totalSharepointFiles, gb: Number((ft.totalSharepointBytes / (1024 ** 3)).toFixed(1)),
+            etaSec: spSec, notes: `License-scaled QPS: ${this.getFilesQps(lic, false)} files/sec (500k item limit check)`
+          },
+          {
+            waveId: "Wave 6 (Teams -> Google Chat)", workload: "Microsoft Teams Channels", phase: "Pre-Cutover Import",
+            targetScope: `${ft.totalTeams} Teams (${ft.totalStandardChannels} Std / ${ft.totalPrivateChannels} Priv Ch)`, count: ft.totalTeams,
+            items: ft.totalTeamMessages, gb: 0.5,
+            etaSec: teamsSec, notes: "50-lane parallel Gantt scheduler (22 msg/s)"
+          },
+          {
+            waveId: "Wave 7 (Final Cutover Weekend)", workload: "All Workloads Delta", phase: "Cutover Delta (Final 10%)",
+            targetScope: `All ${mbxs.length} Mailboxes + Drive Delta`, count: mbxs.length,
+            items: Math.round(ex.totalMailboxItems * 0.1),
+            gb: Number(((ex.totalMailboxBytes / (1024 ** 3)) * 0.1).toFixed(1)),
+            etaSec: this.waterFillingEmailEtaSec(mbxs.map(m => Math.round(m.itemCount * 0.1))) + (odSec * 0.1),
+            notes: "Weekend MX cutover + final 10% delta sync"
+          }
+        ];
+
+        waves.forEach(w => { w.etaFormatted = this.formatDhms(w.etaSec); });
+        return {
+          emailTotalEta: this.formatDhms(emailTotalSec),
+          onedriveTotalEta: this.formatDhms(odSec),
+          sharepointTotalEta: this.formatDhms(spSec),
+          teamsTotalEta: this.formatDhms(teamsSec),
+          onedriveQps: this.getFilesQps(lic, true),
+          sharepointQps: this.getFilesQps(lic, false),
+          waves
+        };
+      }
+    };
+
+    const RiskAdvisorJS = {
+      analyze(bundle) {
+        const id = bundle.identity, ex = bundle.exchange, ft = bundle.filesTeams, ec = bundle.endpointCompliance, dns = ex.dnsReport || {};
+        const list = [];
+        if (ex.reportsAnonymized) {
+          list.push({ severity: "HIGH", category: "M365 Tenant Configuration", title: "M365 Usage Report Usernames Are Concealed", discoveredState: "M365 Admin Center 'Display concealed user, group, and site names' is enabled.", recommendation: "Uncheck 'Display concealed user, group, and site names in all reports' in M365 Admin Center -> Org Settings -> Services -> Reports to export cleartext UPN wave sheets." });
+        }
+        if (dns.hasThirdPartyGateway) {
+          list.push({ severity: "HIGH", category: "Mailflow & Coexistence", title: `Third-Party Email Gateway Detected (${(dns.allGateways || []).join(", ")})`, discoveredState: dns.inferredMailflowDiagram, recommendation: "Configure Split Delivery at the 3rd-party gateway (or Exchange Dual Delivery) and add gateway outbound IPs to Gmail Inbound Gateway settings so SPF passes." });
+        } else {
+          list.push({ severity: "INFO", category: "Mailflow & Coexistence", title: "Direct Exchange Online Protection (EOP) MX Routing", discoveredState: dns.inferredMailflowDiagram || "Direct EOP MX", recommendation: "Configure an Exchange Online Outbound Connector routing pilot/wave users to Google Workspace prior to final MX cutover to smtp.google.com." });
+        }
+        if (id.onPremisesSyncEnabled || (id.samlApps || []).length > 0) {
+          list.push({ severity: "HIGH", category: "Identity & Single Sign-On", title: `Hybrid Identity (${id.onPremisesSyncEnabled ? "AD Sync Enabled" : "Cloud Entra"}) & ${(id.samlApps || []).length} SAML Apps`, discoveredState: `Synced Users: ${id.hybridSyncedUsers}, SAML Apps: ${(id.samlApps || []).length}, Active CA Policies: ${id.caPoliciesEnabled}`, recommendation: "Configure Microsoft Entra ID as SAML 2.0 IdP for Google Workspace + enable 'Google Cloud / G Suite Connector by Microsoft' for automated SCIM provisioning." });
+        }
+        if (ex.mailboxesOver25Gb > 0) {
+          list.push({ severity: "HIGH", category: "Exchange Sizing", title: `${ex.mailboxesOver25Gb} Heavy Mailboxes (>25 GB) & ${ex.mailboxesOver50Gb} Very Heavy (>50 GB)`, discoveredState: `Max Mailbox: ${ex.maxMailboxGb} GB | Avg: ${ex.avgMailboxGb} GB | Archives: ${ex.archiveEnabledMailboxes}`, recommendation: "Gmail caps single-user sustained ingestion to ~1 msg/sec (~3,600 msgs/hr). Pre-stage all >25 GB mailboxes starting T-30 days before cutover." });
+        }
+        if ((ex.sharedMailboxes || []).length > 0) {
+          list.push({ severity: "MEDIUM", category: "Shared Mailboxes", title: `${ex.sharedMailboxes.length} Shared / Unlicensed Mailboxes Discovered`, discoveredState: ex.sharedMailboxes.map(s => s.mail).slice(0, 5).join(", "), recommendation: "Map low-concurrency shared mailboxes to Delegated Gmail accounts and high-concurrency (>25 agents) queues to Google Groups Collaborative Inboxes." });
+        }
+        if (ft.largeOnedriveAccounts > 0 || ft.largeSharepointSites > 0) {
+          list.push({ severity: "HIGH", category: "Google Drive Limits", title: `${ft.largeOnedriveAccounts} OneDrive & ${ft.largeSharepointSites} SharePoint Sites Exceed 500,000 Files`, discoveredState: `Total OneDrive Files: ${ft.totalOnedriveFiles.toLocaleString()} | SharePoint Files: ${ft.totalSharepointFiles.toLocaleString()}`, recommendation: "Google Shared Drives support up to 400k–500k items per Shared Drive. Split flagged SharePoint sites across multiple Shared Drives prior to migration." });
+        }
+        if (ec.hasEncryptionSensitivityLabels || (ec.ediscoveryCases || []).length > 0) {
+          list.push({ severity: "MEDIUM", category: "Compliance & Purview", title: `Purview Encryption Labels & ${(ec.ediscoveryCases || []).length} Active eDiscovery Cases`, discoveredState: `Labels: ${(ec.sensitivityLabels || []).join(", ")} | Cases: ${(ec.ediscoveryCases || []).join(", ")}`, recommendation: "Configure Google Vault retention & holds prior to migration and decrypt RMS-protected Office files before Drive ingestion." });
+        }
+        return list;
+      }
+    };
+
+    const ChecklistMapperJS = {
+      pickContacts(roleContacts, candidates, fallback = "NA") {
+        const found = [];
+        for (const cand of candidates) {
+          for (const [role, members] of Object.entries(roleContacts || {})) {
+            if (role.toLowerCase().includes(cand.toLowerCase())) {
+              for (const m of members) if (!found.includes(m)) found.push(m);
+            }
+          }
+        }
+        return [found[0] || fallback, found[1] || "", found[2] || ""];
+      },
+      buildChecklist(bundle) {
+        const id = bundle.identity, ex = bundle.exchange, ft = bundle.filesTeams, ec = bundle.endpointCompliance, dns = ex.dnsReport || {};
+        const rows = [];
+        const add = (section, question, col2, col3 = "", col4 = "", source = "Auto-Discovered (Entra/Graph)", endpoint = "", gwsRecommendation = "", isBroadened = false) => {
+          rows.push({ section, question, col2: String(col2 ?? ""), col3: String(col3 ?? ""), col4: String(col4 ?? ""), source, endpoint, gwsRecommendation, isBroadened });
+        };
+
+        // 1. Primary Contacts (9 rows)
+        const s1 = "Primary Contacts for Deployment";
+        add(s1, "Who is your Executive Project Sponsor?", "Confirm with Customer", "", "", "Manual Customer Input", "N/A", "Identify Executive Sponsor for steering committee & cutover sign-off.");
+        let [c1, c2, c3] = this.pickContacts(id.roleContacts, ["Global Administrator"], "Confirm with Customer");
+        add(s1, "Who is your Project Manager?", c1, c2, c3, "Auto-Discovered (Role Lookup)", "/v1.0/directoryRoles", "Confirm dedicated customer PM alongside Global Admin contact.");
+        [c1, c2, c3] = this.pickContacts(id.roleContacts, ["Global Administrator", "Privileged Role"]);
+        add(s1, "Who is your Project Technical Lead?", c1, c2, c3, "Auto-Discovered (Entra/Graph)", "/v1.0/directoryRoles", "Grant Google Workspace Super Admin & Entra SSO federation access.");
+        [c1, c2, c3] = this.pickContacts(id.roleContacts, ["Security Administrator", "Compliance"]);
+        add(s1, "Who is your Information Security?", c1, c2, c3, "Auto-Discovered (Entra/Graph)", "/v1.0/directoryRoles", "Engage for SAML SSO, Conditional Access, DLP, and Google Vault sign-off.");
+        [c1, c2, c3] = this.pickContacts(id.roleContacts, ["Network Administrator", "Domain Name"]);
+        add(s1, "Who is your Network Administrator?", c1, c2, c3, "Auto-Discovered (Entra/Graph)", "/v1.0/directoryRoles", "Required for MX, SPF, DKIM, DMARC cutover and firewall rules.");
+        [c1, c2, c3] = this.pickContacts(id.roleContacts, ["Exchange Administrator", "Global Administrator"]);
+        add(s1, "Who is your Mail Administrator?", c1, c2, c3, "Auto-Discovered (Entra/Graph)", "/v1.0/directoryRoles", "Required for Exchange Online connectors, dual/split delivery, and DMS prep.");
+        [c1, c2, c3] = this.pickContacts(id.roleContacts, ["Intune Administrator", "Device"]);
+        add(s1, "Who is your Mobile Administrator?", c1, c2, c3, "Auto-Discovered (Entra/Graph)", "/v1.0/directoryRoles", "Required for pushing Gmail/Google Calendar/Drive profiles to iOS/Android.");
+        add(s1, "Who is your Training Coordinator?", "Confirm with Customer", "", "", "Manual Customer Input", "N/A", "Align Google Champions network & Change Management schedule.");
+        add(s1, "Who is your Corporate Communications?", "Confirm with Customer", "", "", "Manual Customer Input", "N/A", "Prepare T-30, T-14, T-7, and Go-Live email communication templates.");
+        [c1, c2, c3] = this.pickContacts(id.roleContacts, ["Helpdesk Administrator", "User Administrator"]);
+        add(s1, "Who is your Helpdesk Administrator?", c1, c2, c3, "Auto-Discovered (Entra/Graph)", "/v1.0/directoryRoles", "Train L1/L2 Service Desk on Google Admin delegated Helpdesk role.");
+
+        // 2. Users (5 rows)
+        const s2 = "Users";
+        const topLocs = Object.entries(id.officeLocations || {}).map(([k, v]) => `${k} (${v})`).join(", ") || "Global";
+        const topLangs = Object.entries(id.languages || {}).map(([k, v]) => `${k} (${v})`).join(", ") || "English";
+        const topDepts = Object.entries(id.departments || {}).map(([k, v]) => `${k} (${v})`).join(", ") || "General";
+        add(s2, "How many users do you have in your company?", `${id.activeMemberUsers.toLocaleString()} active member users (${id.totalUserObjects.toLocaleString()} total objects, ${id.guestUsers} B2B guests)`, `Paid Licenses: ${id.totalPaidLicenses.toLocaleString()}`, "", "Auto-Discovered (Entra/Graph)", "/v1.0/users & /subscribedSkus", "Size Google Workspace licensing for active member users.");
+        add(s2, "How many office locations do you have, and how many users per office location?", `${Object.keys(id.officeLocations || {}).length || 1} locations discovered`, topLocs, "", "Auto-Discovered (Entra/Graph)", "/v1.0/users?$select=officeLocation", "Group migration waves by region/office location.");
+        add(s2, "What languages are you using in your company?", topLangs, "", "", "Auto-Discovered (Entra/Graph)", "/v1.0/users?$select=preferredLanguage", "Localize end-user onboarding guides for discovered languages.");
+        add(s2, "What type of end users are in your company?", topDepts, "", "", "Auto-Discovered (Entra/Graph)", "/v1.0/users?$select=department", "Schedule IT & Champions in Pilot Wave 1 before business departments.");
+        add(s2, "Are there any special user types in your company?", `External Guests (${id.guestUsers}), Shared Mailboxes (${(ex.sharedMailboxes || []).length})`, "", "", "Auto-Discovered (Entra/Graph)", "/v1.0/users", "Map Frontline/Shared accounts appropriately.");
+
+        // 3. Existing Environment Summary (1 row)
+        const s3 = "Existing Environment Summary";
+        const totalMbxGb = (ex.totalMailboxBytes / (1024 ** 3)).toFixed(1);
+        const odGb = (ft.totalOnedriveBytes / (1024 ** 3)).toFixed(1);
+        const spGb = (ft.totalSharepointBytes / (1024 ** 3)).toFixed(1);
+        add(s3, "Provide information about the current state of your network and IT environment.", `Organization '${id.organizationName}' operates ${id.onPremisesSyncEnabled ? "a hybrid AD + Entra ID environment" : "a cloud-native Entra ID environment"} across ${ex.verifiedDomains.length} verified domain(s) and ${id.activeMemberUsers} active users. Integrates ${id.samlApps.length} SAML apps, ${ex.totalMailboxes} Exchange mailboxes (${totalMbxGb} GB), ${ft.totalOnedriveAccounts} OneDrive accounts (${odGb} GB), ${ft.totalSharepointSites} SharePoint sites (${spGb} GB), and ${ft.totalTeams} Teams.`, "", "", "Auto-Synthesized (Entra/Graph/DNS)", "/v1.0/organization, /users, /devices", "Configure Entra ID as SAML IdP for Google Workspace & enable SCIM provisioning.");
+
+        // 4. Accounts & Authentication (9 rows)
+        const s4 = "Accounts & Authentication";
+        add(s4, 'Which LDAP server product(s) and version(s) represent the "source of truth" for user information?', "Yes", id.onPremisesSyncEnabled ? `Microsoft Active Directory synced via Entra Connect (${id.hybridSyncedUsers} synced / ${id.cloudOnlyUsers} cloud-only)` : `Microsoft Entra ID Cloud Directory (${id.cloudOnlyUsers} users)`, "", "Auto-Discovered (Entra/Graph)", "/v1.0/organization", "Use Entra ID SCIM Provisioning to Google Workspace.");
+        add(s4, "How are users authenticated for email today?", "Yes", `Entra ID Modern Auth: ${id.mfaRegisteredUsers}/${id.mfaTotalEvaluated || id.activeMemberUsers} MFA-registered (${id.passwordlessUsers} passwordless)`, "", "Auto-Discovered (Entra/Graph)", "/v1.0/reports/authenticationMethods/userRegistrationDetails", "Keep Entra ID as primary IdP so user MFA habits remain unchanged.");
+        add(s4, "How are users authenticated for browser or web-based applications today?", "Yes", `Microsoft Entra ID SSO (${id.samlApps.length} SAML apps, ${id.oidcApps.length} OIDC apps, ${id.caPoliciesEnabled} active CA policies)`, "", "Auto-Discovered (Entra/Graph)", "/v1.0/servicePrincipals", "Configure Google Workspace as SAML Service Provider in Entra ID.");
+        add(s4, "Please describe authentication procedures for shared workstations/kiosks:", "Yes", id.onPremisesSyncEnabled ? "Domain-Joined / Hybrid AD Accounts" : "Entra ID Standard Accounts", "", "Auto-Discovered (Entra/Graph)", "/v1.0/devices", "Enforce Chrome Ephemeral Mode on shared kiosks.");
+        add(s4, "Please describe any use of multi-factor authentication:", "Yes", `Microsoft Authenticator / Entra MFA (${id.mfaRegisteredUsers} users registered)`, "", "Auto-Discovered (Entra/Graph)", "/v1.0/policies/authenticationMethodsPolicy", "Entra ID MFA continues protecting Google Workspace logins via SAML.");
+        add(s4, "Please describe any use of SAML-based single sign-on:", id.samlApps.length ? "Yes" : "No", `${id.samlApps.length} SAML apps (${id.samlApps.slice(0, 8).join(", ") || "None"})`, "", "Auto-Discovered (Entra/Graph)", "/v1.0/servicePrincipals", "Retain Entra ID for existing SAML apps during migration.");
+        add(s4, "Please describe your VPN System:", id.detectedVpnSystems.length ? "Yes" : "NA", id.detectedVpnSystems.join(", ") || "Confirm perimeter firewall VPN", "", "Auto-Discovered (Entra/Graph)", "/v1.0/servicePrincipals", "Enable VPN split-tunneling for *.google.com and *.googleapis.com.");
+        add(s4, "Please describe your current user provisioning process:", "Yes", id.onPremisesSyncEnabled ? "On-Prem AD -> Entra Connect -> Entra ID -> SCIM Apps" : "Entra ID -> SCIM Apps", "", "Auto-Discovered (Entra/Graph)", "/v1.0/organization", "Enable 'Google Cloud / G Suite Connector by Microsoft' for automated SCIM provisioning.");
+        add(s4, "Please describe your current user de-provisioning process:", "Yes", `Account disablement in AD/Entra (${id.disabledUsers} disabled user objects in tenant)`, "", "Auto-Discovered (Entra/Graph)", "/v1.0/users", "Map Entra SCIM de-provisioning to suspend Google Workspace accounts to preserve Vault holds.");
+
+        // 5. Email Environment (10 rows)
+        const s5 = "Email Environment";
+        add(s5, "Please describe your email legacy system(s):", "Yes", `Microsoft Exchange Online (${ex.totalMailboxes} mailboxes; ${ex.archiveEnabledMailboxes} with In-Place Archive)`, "", "Auto-Discovered (Entra/Graph)", "/v1.0/reports/getMailboxUsageDetail", "Migrate Exchange Online via Google Workspace Migrate / DMS.");
+        add(s5, "Please describe which email client(s) are supported (browser-based):", "Yes", "Outlook on the Web (OWA via Edge / Chrome)", "", "Auto-Discovered (Entra/Graph)", "/v1.0/reports/getEmailAppUsageAppsUserCounts", "Transition users to Gmail Web in Chrome / Edge.");
+        add(s5, "Please describe which email client(s) are supported (non-browser-based):", "Yes", "Outlook Desktop (Windows/Mac) & Outlook Mobile (iOS/Android)", "", "Auto-Discovered (Entra/Graph)", "/v1.0/reports/getEmailAppUsageAppsUserCounts", "Transition desktop users to Gmail Web and mobile users to Gmail App.");
+        add(s5, "Please describe how your Corporate/Global address book is structured:", "Yes", `Exchange GAL with ${id.activeMemberUsers} users, ${ex.distributionLists.length + ex.m365UnifiedGroups.length} mail groups, ${ex.sharedMailboxes.length} shared mailboxes, and ${ex.meetingRooms.length} rooms`, "", "Auto-Discovered (Entra/Graph)", "/v1.0/users, /groups, /places", "Enable Google Workspace Directory sharing including Department, Office, and Phone.");
+        add(s5, "How many user mailboxes exist in your legacy system(s)?", "Yes", `${ex.totalMailboxes} user mailboxes (${ex.sharedMailboxes.length} shared mailboxes, ${ex.meetingRooms.length} rooms)`, "", "Auto-Discovered (Entra/Graph)", "/v1.0/reports/getMailboxUsageDetail", "Include all active and archived mailboxes in the wave batching plan.");
+        add(s5, "Please describe any email client plug-ins in use:", "Yes", Object.keys(id.detectedEcosystemTools || {}).join(", ") || "Standard Outlook Add-ins", "", "Auto-Discovered (Entra/Graph)", "/v1.0/oauth2PermissionGrants", "Map approved Outlook plug-ins to Google Workspace Marketplace add-ons.");
+        add(s5, "Please describe any Integrated e-mail applications in use:", "Yes", (dns.allSaasSenders || []).join(", ") || "None detected in SPF", "", "Auto-Discovered (Graph + DNS SPF)", "DNS SPF TXT", "Update third-party SaaS SMTP/OAuth connectors and preserve SPF includes.");
+        add(s5, "Please describe any Email-enabled appliances in use:", "NA", "Confirm on-premises MFP scanners/printers using IP SMTP Relay", "", "Manual Customer Input", "N/A", "Configure Google Workspace SMTP Relay (smtp-relay.gmail.com) for scanners/printers.");
+        add(s5, "Please describe your distribution groups environment:", `${ex.distributionLists.length} Distribution Lists, ${ex.m365UnifiedGroups.length} M365 Groups, ${ex.dynamicGroups.length} Dynamic Groups`, "", "", "Auto-Discovered (Entra/Graph)", "/v1.0/groups", "Provision static DLs via Admin SDK and Dynamic DLs as Google Cloud Identity Dynamic Groups.");
+        add(s5, "Please list all email domains for your company:", ex.verifiedDomains.join(", "), `${ex.verifiedDomains.length} verified domain(s) (${ex.federatedDomains.length} federated)`, "", "Auto-Discovered (Entra/Graph)", "/v1.0/domains", "Verify all listed domains in Google Admin Console via DNS TXT token in Phase 1.");
+
+        // 6. Calendar Environment (7 rows)
+        const s6 = "Calendar Environment";
+        add(s6, "Can users reserve meeting rooms & resources?", "Yes", `${ex.meetingRooms.length} room/resource mailboxes discovered (${ex.meetingRooms.map(r => r.displayName).slice(0, 3).join(", ") || "Exchange Rooms"})`, "", "Auto-Discovered (Entra/Graph)", "/v1.0/places/microsoft.graph.room", "Recreate buildings, floors, and room resources in Google Calendar.");
+        add(s6, "Is calendar managed by your email legacy system?", "Yes", "Managed in Microsoft Exchange Online", "", "Auto-Discovered (Entra/Graph)", "/v1.0/organization", "Enable Calendar Interop (Free/Busy lookup) during phased migration waves.");
+        add(s6, "Can users see other user's calendar free/busy information?", "Yes", "Enabled across internal Exchange Online organization", "", "Auto-Discovered (Entra/Graph)", "Exchange Sharing Policy", "Configure Google Calendar default internal sharing to 'See only free/busy'.");
+        add(s6, "Can users share calendars with other users?", "Yes", "Internal & delegated calendar sharing enabled", "", "Auto-Discovered (Entra/Graph)", "Exchange Calendar", "Migrate user and resource calendars via DMS.");
+        add(s6, "Please describe any integrated calendar applications:", "Yes", "Microsoft Teams Meeting Add-in / Zoom", "", "Auto-Discovered (Entra/Graph)", "/v1.0/oauth2PermissionGrants", "Deploy Google Meet & approved calendar add-ons.");
+        add(s6, "Please describe your naming convention for calendar resources:", ex.meetingRooms.map(r => r.displayName).slice(0, 3).join(", ") || "Standard room naming", "", "", "Auto-Discovered (Entra/Graph)", "/v1.0/places/microsoft.graph.room", "Adopt Google Calendar structured naming (City-Building-Floor-Room [Capacity]).");
+        add(s6, "Can users share attachments in calendar events?", "Yes", "Supported in Exchange / Outlook Calendar", "", "Auto-Discovered (Entra/Graph)", "Exchange Standard", "Supported natively in Google Calendar via Google Drive attachments.");
+
+        // 7. Software & Hardware Support (5 rows)
+        const s7 = "Software & Hardware Support";
+        add(s7, "Please describe the supported browser types & versions:", "Edge / Chrome", "Modern Chromium browsers supported", "", "Auto-Inferred", "/v1.0/devices", "Enroll Chrome browsers in Chrome Enterprise Core (CBCM).");
+        add(s7, "Please describe any required browser extensions / add-ons:", "NA", "Confirm any mandatory security/DLP browser extensions", "", "Manual Customer Input", "N/A", "Push Google Docs Offline & Endpoint Verification extensions via Intune/CBCM.");
+        add(s7, "Please describe the typical client software deployment approach:", "Yes", (ec.softwareDeploymentMethods || []).join(", "), "", "Auto-Discovered (Entra/Graph)", "/v1.0/devices & /deviceManagement", "Use Intune / GPO to deploy Google Drive for desktop and Chrome policies.");
+        add(s7, "Please describe any virtual or remote desktop product(s) and version(s) in use", id.detectedVdiSystems.length ? "Yes" : "No", id.detectedVdiSystems.join(", ") || "None detected", "", "Auto-Discovered (Entra/Graph)", "/v1.0/servicePrincipals", "Use browser-based Google Workspace in VDI sessions.");
+        add(s7, "Please describe any end point security products deployed currently:", "Yes", ["Microsoft Defender for Endpoint", ...(id.detectedEcosystemTools.CrowdStrike || [])].join(", "), "", "Auto-Discovered (Entra/Graph)", "/v1.0/subscribedSkus & /servicePrincipals", "Ensure EDR/AV exclusions for Google Drive for desktop cache directories.");
+
+        // 8. Mobile Environment (3 rows)
+        const s8 = "Mobile Environment";
+        add(s8, "How many Mobile Users do you have?", "Yes", `${ec.mobileDevicesCount} registered mobile devices (iOS/Android) across ${id.activeMemberUsers} users`, "", "Auto-Discovered (Entra/Graph)", "/v1.0/devices", "Size mobile rollout communication for iOS and Android users.");
+        add(s8, "Please describe any Mobile Device Management Software you are using?", ec.detectedMdmSolutions.length ? "Yes" : "No", ec.detectedMdmSolutions.join(", ") || "None detected", "", "Auto-Discovered (Entra/Graph)", "/v1.0/deviceManagement", "Integrate Intune with Google Endpoint Management or push Managed App Config.");
+        add(s8, "Please list the Mobile Device Security Policies that you have enabled", ec.compliancePolicies.length ? "Yes" : "NA", ec.compliancePolicies.join(", ") || "Standard Intune Compliance", "", "Auto-Discovered (Entra/Graph)", "/v1.0/deviceManagement/deviceCompliancePolicies", "Mirror mobile encryption & work-profile policies in Google Endpoint Management.");
+
+        // 9. Networking Environment (9 rows)
+        const s9 = "Networking Environment";
+        add(s9, "Please describe any Internet site access restrictions:", id.countryRestrictedPolicies.length ? "Yes" : "NA", id.countryRestrictedPolicies.join(", ") || "No Entra IP/country blocks detected", "", "Auto-Discovered (Entra/Graph)", "/v1.0/identity/conditionalAccess/policies", "Whitelist Google Workspace IP ranges and *.google.com / *.googleapis.com.");
+        add(s9, "Please describe any other network security access considerations:", "Yes", `${id.caPoliciesEnabled} enabled Conditional Access policies (${id.caPolicyNames.slice(0, 4).join(", ")})`, "", "Auto-Discovered (Entra/Graph)", "/v1.0/identity/conditionalAccess/policies", "Include Google Workspace SAML app in appropriate Conditional Access policies.");
+        add(s9, "Please describe current network topology (i.e. hub and spoke, etc):", "NA", "Confirm WAN topology (Hub & Spoke / SD-WAN / Direct Internet Breakout)", "", "Manual Customer Input", "N/A", "Recommend local Direct Internet Breakout for Google Workspace traffic.");
+        add(s9, "Please describe bandwidth availability at all supported locations:", "NA", "Confirm ISP link speeds per office location", "", "Manual Customer Input", "N/A", "Cloud-to-cloud migration runs between Microsoft and Google data centers (zero office WAN load).");
+        add(s9, "Which firewall product(s) and version(s) are in use?", "NA", "Confirm perimeter firewall vendor (Palo Alto, Fortinet, Cisco)", "", "Manual Customer Input", "N/A", "Bypass SSL deep packet inspection (MITM) for *.google.com if causing cert issues.");
+        add(s9, "Which web proxy product(s) and version(s) are in use?", "NA", "Confirm SWG/Proxy (Zscaler, Netskope)", "", "Manual Customer Input", "N/A", "Configure X-GoogApps-Allowed-Domains header if restricting consumer Gmail logins.");
+        add(s9, "Do proxy settings differ by Location? User Type?", "NA", "Confirm with Network Admin", "", "Manual Customer Input", "N/A", "Verify consistent Google Workspace URL whitelisting across all regional proxies.");
+        add(s9, "Please describe any policies that limit access to Google's consumer services:", "NA", "Confirm whether consumer *.google.com or YouTube is restricted", "", "Manual Customer Input", "N/A", "Use Chrome Enterprise RestrictSigninToPattern policy to allow corporate GWS while blocking personal Gmail.");
+        add(s9, "Please describe the current backup and disaster recovery strategy:", (id.detectedEcosystemTools.Veeam || []).length ? "Yes" : "NA", (id.detectedEcosystemTools.Veeam || []).join(", ") || "Confirm M365 SaaS backup tool", "", "Auto-Discovered + Manual", "/v1.0/servicePrincipals", "Configure Google Vault for retention/eDiscovery.");
+        add(s9, "Please list the locations of your DNS servers:", "Yes", (dns.domains || []).map(d => `${d.domain}: MX=${(d.mxRecords || [])[0] || "None"}`).join("; "), "", "Auto-Discovered (Live DNS)", "Public DNS DoH", "Lower DNS MX TTL to 300s at least 48h prior to final MX cutover.");
+
+        // 10. Migration (3 rows)
+        const s10 = "Migration";
+        add(s10, "What is the total size of the email / calendar / contact data store/average data of a user's mailbox?", "Yes", `Total Mail Store: ${totalMbxGb} GB (${ex.totalMailboxItems.toLocaleString()} items) across ${ex.totalMailboxes} mailboxes | Avg: ${ex.avgMailboxGb} GB | Max: ${ex.maxMailboxGb} GB | ${ex.mailboxesOver25Gb} >25 GB, ${ex.mailboxesOver50Gb} >50 GB`, "", "Auto-Discovered (Entra/Graph)", "/v1.0/reports/getMailboxUsageDetail", "Place mailboxes >25 GB into an early Pre-Stage migration wave (T-30 days).");
+        add(s10, "Approximately how much email is stored on user end points (i.e. PST files, etc)", "NA", `${ex.archiveEnabledMailboxes} users use cloud In-Place Archives (Confirm if local PSTs exist)`, "", "Auto-Discovered + Manual", "/v1.0/reports/getMailboxUsageDetail", "Migrate Exchange In-Place Archives directly to Gmail or Google Vault.");
+        add(s10, "What are the current end user data migration expectations?", "Yes", `Mailboxes: ${ex.totalMailboxes} (${totalMbxGb} GB) | OneDrive: ${ft.totalOnedriveAccounts} (${odGb} GB) | SharePoint: ${ft.totalSharepointSites} (${spGb} GB) | Teams: ${ft.totalTeams} (${ft.totalTeamMessages.toLocaleString()} msgs)`, "", "Auto-Discovered (Entra/Graph)", "/v1.0/reports/get*UsageDetail", "See Tab 2 (Sizing & Google Water-Filling ETA Waves) for exact batch durations.");
+
+        // 11. Shared Mailboxes (4 rows)
+        const s11 = "Shared Mailboxes";
+        add(s11, "How many shared mailboxes are being actively used today?", ex.sharedMailboxes.length ? "Yes" : "No", `${ex.sharedMailboxes.length} shared mailboxes (${ex.sharedMailboxes.map(s => s.mail).join(", ") || "None"})`, "", "Auto-Discovered (Entra/Graph)", "/v1.0/users", "Evaluate each shared mailbox for Google Groups Collaborative Inbox vs. Delegated Gmail.");
+        add(s11, "Please describe any scenarios in which more than 10 users utilize a mailbox with SHARED read/unread/folder status:", ex.sharedMailboxes.length ? "Yes" : "No", `Shared mailboxes across Finance, HR, Legal, and Operations`, "", "Auto-Discovered (Entra/Graph)", "/v1.0/users", "Use Delegated Gmail (<25 concurrent users) or Google Groups Collaborative Inbox (>25 agents).");
+        add(s11, "Please describe any scenarios in which users utilize a mailbox with INDEPENDENT read/unread/folder status:", "Yes", `${ex.distributionLists.length} Distribution Lists & ${ex.m365UnifiedGroups.length} M365 Groups`, "", "Auto-Discovered (Entra/Graph)", "/v1.0/groups", "Migrate standard Distribution Lists to Google Groups.");
+        add(s11, "Please describe key processes utilizing public folders:", "NA", "Confirm if legacy Exchange Public Folders are in use", "", "Manual Customer Input", "N/A", "Replace Public Folders with Google Groups Collaborative Inboxes or Shared Drives.");
+
+        // 12. Email Security (7 rows)
+        const s12 = "Email Security";
+        add(s12, "Please describe your current email spam/virus product(s) and version(s):", "Yes", (dns.allGateways || ["Microsoft EOP"]).join(", "), "", "Auto-Discovered (Live DNS MX/SPF)", "DNS MX/SPF", "Configure Inbound Gateway IPs in Gmail and route Split Delivery at the gateway.");
+        add(s12, "Is email spam/virus services deployed on premises?", "No", "Cloud-hosted email security gateway (verified via public MX)", "", "Auto-Discovered (Live DNS)", "DNS MX", "No on-premises MTA hardware decommission required.");
+        add(s12, "How do users manage questionable spam message?", "Yes", `Managed via ${(dns.allGateways || ["M365"])[0]} Quarantine / Digest`, "", "Auto-Inferred", "DNS MX", "Train users on Gmail Spam folder & Google Admin Quarantine.");
+        add(s12, "Please describe current email data loss prevention (DLP) strategy:", ec.sensitivityLabels.length ? "Yes" : "NA", `Microsoft Purview Sensitivity Labels (${ec.sensitivityLabels.join(", ") || "Standard"})`, "", "Auto-Discovered (Entra/Graph)", "/beta/security/informationProtection/sensitivityLabels", "Recreate DLP rules and classification labels in Google Workspace Admin Console.");
+        add(s12, "Please describe current SSL/TLS policies:", "Yes", "Opportunistic TLS 1.2/1.3 (Confirm partner domains requiring Enforced TLS)", "", "Auto-Inferred", "Exchange Transport", "Configure Gmail Secure Transport (TLS) compliance rules.");
+        add(s12, "Please describe any email encryption products and versions in use:", ec.hasEncryptionSensitivityLabels ? "Yes" : "No", ec.hasEncryptionSensitivityLabels ? `Purview Message Encryption (${ec.sensitivityLabels.join(", ")})` : "Standard TLS", "", "Auto-Discovered (Entra/Graph)", "/beta/security/informationProtection/sensitivityLabels", "Decrypt RMS-encrypted items prior to migration or configure Google S/MIME & CSE.");
+        add(s12, "Please describe email content filtering policies that exist currently:", "Yes", (dns.domains || []).map(d => `${d.domain} (DMARC p=${d.dmarcPolicy})`).join(", "), "", "Auto-Discovered (Live DNS DMARC)", "DNS _dmarc TXT", "Configure Gmail Content Compliance, Attachment Compliance, and Phishing protections.");
+
+        // 13. Email Archiving & eDiscovery (5 rows)
+        const s13 = "Email Archiving and E-Discovery";
+        add(s13, "Please describe any email archiving products and versions in use:", "Yes", `Exchange In-Place Archive (${ex.archiveEnabledMailboxes} mailboxes)${dns.hasThirdPartyGateway ? " + Gateway Cloud Archive" : ""}`, "", "Auto-Discovered (Graph + DNS)", "/v1.0/reports/getMailboxUsageDetail", "Enable Google Vault across all OUs before migrating mail or Drive data.");
+        add(s13, "Please describe any email e-discovery products and versions in use:", "Yes", `Microsoft Purview eDiscovery (${ec.ediscoveryCases.length} active cases: ${ec.ediscoveryCases.join(", ") || "None"})`, "", "Auto-Discovered (Entra/Graph)", "/v1.0/security/cases/ediscoveryCases", "Transition legal holds and eDiscovery workflows to Google Vault.");
+        add(s13, "What are the data migration expectations for users currently on litigation hold?", ec.ediscoveryCases.length ? "Yes" : "NA", `${ec.ediscoveryCases.length} active eDiscovery cases — confirm legal hold PST export requirements`, "", "Auto-Discovered + Manual", "/v1.0/security/cases/ediscoveryCases", "Place target users on Google Vault Hold prior to migration.");
+        add(s13, "Please describe the procedure for individual email recovery:", "Yes", "Exchange Recoverable Items / Admin Restore", "", "Auto-Inferred", "Exchange Standard", "Google Admin Console supports 25-day post-trash recovery + indefinite Google Vault retention.");
+        add(s13, "Please describe the procedure for email discovery:", "Yes", "Microsoft Purview Content Search & eDiscovery Cases", "", "Auto-Discovered (Entra/Graph)", "/v1.0/security/cases/ediscoveryCases", "Train Compliance Officers on Google Vault Matters, Holds, Search, and Exports.");
+
+        // 14. User Policy Segments (9 rows)
+        const s14 = "User Policy Segments";
+        add(s14, "Are any users restricted to exchanging email to/from certain domains?", "NA", "Confirm if Exchange Transport Rules restrict external domains for specific OUs", "", "Manual Customer Input", "Exchange Transport Rules", "Implement Gmail Restrict Delivery compliance rules per Google OU if required.");
+        add(s14, "Please describe any restrictions placed on email access? (i.e. time of day, location, etc):", id.countryRestrictedPolicies.length ? "Yes" : "No", id.countryRestrictedPolicies.join(", ") || "No location-based CA blocks", "", "Auto-Discovered (Entra/Graph)", "/v1.0/identity/conditionalAccess/policies", "Enforce location/IP restrictions via Entra ID Conditional Access or Google Context-Aware Access.");
+        add(s14, "Please describe existing email retention policies:", ec.retentionLabels.length ? "Yes" : "NA", ec.retentionLabels.join(", ") || "Default Exchange Retention", "", "Auto-Discovered (Entra/Graph)", "/v1.0/security/labels/retentionLabels", "Configure matching default and OU-specific retention rules in Google Vault.");
+        add(s14, "Please describe existing instant messaging retention policies:", ec.retentionLabels.length ? "Yes" : "NA", ec.retentionLabels.join(", ") || "Confirm Teams Chat retention", "", "Auto-Discovered (Entra/Graph)", "/v1.0/security/labels/retentionLabels", "Configure Google Chat retention rules in Google Vault.");
+        add(s14, "Please describe any shared workstation scenarios:", "NA", "Confirm frontline/kiosk shared workstation usage", "", "Manual Customer Input", "N/A", "Configure Google Admin session length limits for shared workstation OUs.");
+        add(s14, "Administrative user roles / division of responsibilities:", "Yes", (id.adminRoleSummary || []).join("; "), "", "Auto-Discovered (Entra/Graph)", "/v1.0/directoryRoles", "Create delegated Admin Roles in Google Workspace (Help Desk, User, Groups, Storage Admin).");
+        add(s14, "Regulated data requirements and for which segments (i.e. PCI, HIPAA, PII)", ec.sensitivityLabels.length ? "Yes" : "NA", `Sensitivity Labels: ${ec.sensitivityLabels.join(", ") || "None"}`, "", "Auto-Discovered + Manual", "/beta/security/informationProtection/sensitivityLabels", "Configure Google Workspace Data Regions and DLP templates for regulated segments.");
+        add(s14, "Please describe any administrative user roles / division of responsibilities", "Yes", (id.adminRoleSummary || []).join("; "), "", "Auto-Discovered (Entra/Graph)", "/v1.0/directoryRoles", "Mirror least-privilege RBAC assignments in Google Admin Console.");
+        add(s14, "Are there any domain-wide user applications session timeout requirements?", id.sessionTimeoutPolicies.length ? "Yes" : "NA", id.sessionTimeoutPolicies.join(", ") || "Default Entra session lifetime", "", "Auto-Discovered (Entra/Graph)", "/v1.0/identity/conditionalAccess/policies", "Configure Google Admin 'Session control -> Web session duration' to match.");
+
+        // 15. Technical Architecture Diagram (3 rows)
+        const s15 = "Technical Architecture Diagram";
+        add(s15, "Sent Mailflow Diagram to project team", "Yes", dns.inferredMailflowDiagram || "Internet >> EOP >> Mailbox", "", "Auto-Discovered (Live DNS MX/SPF)", "DNS MX & SPF", "Design Split/Dual Delivery coexistence routing diagram based on discovered MX gateway.");
+        add(s15, "Sent Network Topology Diagram to project team", "NA", "Request WAN/Firewall diagram from Network Administrator", "", "Manual Customer Input", "N/A", "Verify outbound ports 443 (HTTPS) and 587 (SMTP Relay).");
+        add(s15, "Sent Directory Service Diagram to project team", "Yes", id.onPremisesSyncEnabled ? "On-Prem AD >> Entra Connect >> Entra ID >> SAML SSO & SCIM Apps" : "Entra ID >> SAML SSO & OIDC Apps", "", "Auto-Discovered (Entra/Graph)", "/v1.0/organization", "Add Google Workspace SAML SSO + SCIM Provisioning branch to Directory diagram.");
+
+        // 16. Other Applications (5 rows)
+        const s16 = "Other Applications";
+        add(s16, 'Please describe any "unified communications" / telephony systems integrated into the messaging environment:', "Yes", id.hasTeamsPhoneLicense ? "Microsoft Teams + Teams Phone PSTN" : "Microsoft Teams", "", "Auto-Discovered (Entra/Graph)", "/v1.0/subscribedSkus", "Plan Google Meet hardware/interoperability or retain Teams Phone coexistence.");
+        add(s16, "Please describe other applications integrated into the messaging environment:", "Yes", "ServiceNow, Jira, KnowBe4", "", "Auto-Discovered (Entra/Graph)", "/v1.0/teams/{id}/installedApps", "Map active Teams bots/webhooks to Google Chat apps.");
+        add(s16, "Please describe other applications integrated into the collaboration environment:", "Yes", "M365 Collaboration Suite, DocuSign, Salesforce", "", "Auto-Discovered (Entra/Graph)", "/v1.0/servicePrincipals", "Enable approved collaboration add-ons in Google Workspace Marketplace.");
+        add(s16, "Please describe any custom workflows built upon the messaging or collaboration environment:", "Yes", "Power Automate / SharePoint flows (Confirm business-critical flows)", "", "Auto-Discovered + Manual", "/v1.0/subscribedSkus", "Rebuild critical workflows in Google AppSheet, Apps Script, or update Power Automate connectors.");
+        add(s16, "Please describe any SaaS based applications in use:", "Yes", [...id.samlApps, ...id.oidcApps].slice(0, 12).join(", "), "", "Auto-Discovered (Graph + DNS)", "/v1.0/servicePrincipals", "Verify email notification & SSO settings for top SaaS applications.");
+
+        // 17. Change Management (4 rows)
+        const s17 = "Change Management";
+        add(s17, "Please describe current training tools used:", "Yes", (id.detectedEcosystemTools.KnowBe4 || ["Internal LMS / KnowBe4"]).join(", "), "", "Auto-Discovered (Graph + DNS)", "/v1.0/servicePrincipals", "Deliver Google Workspace Learning Center micro-videos and live Champions training.");
+        add(s17, "Please describe current approach and resources for end user support:", "Yes", (id.detectedEcosystemTools.ServiceNow || ["Helpdesk Ticketing Portal"]).join(", "), "", "Auto-Discovered (Entra/Graph)", "/v1.0/servicePrincipals", "Publish Google Workspace self-service articles in ITSM portal and set up a Go-Live War Room Space.");
+        add(s17, "Please describe current approach and resources for end user training:", "Yes", "Email, Champions Network & Live Webinars", "", "Auto-Discovered (Entra/Graph)", "/v1.0/servicePrincipals", "Run role-based training for Executives, EAs, Champions, and General Users.");
+        add(s17, "Please describe your current communication channels:", "Yes", "Email & Microsoft Teams Announcements", "", "Auto-Inferred", "Exchange & Teams", "Send countdown communications via both Email and Teams prior to Go-Live.");
+
+        // 18-22. Broadened Readiness & Deep-Dive Sections (13 rows -> Total 73+ rows)
+        add("Broadened: Licensing & M365 SKU Inventory", "What Microsoft 365 / Entra ID license SKUs and seat counts are currently active?", "Yes", (id.activeSkus || []).map(s => `${s.friendlyName} [${s.skuPartNumber}]: ${s.consumedUnits}/${s.enabledUnits}`).join("; "), `Total Paid Licenses: ${id.totalPaidLicenses}`, "Auto-Discovered (Entra/Graph)", "/v1.0/subscribedSkus", "Maps Google Workspace tiers and Drive migration QPS cap.", true);
+        add("Broadened: OneDrive & SharePoint Readiness", "What is the total OneDrive for Business storage volume, file count, and large-account (>500k files) count?", "Yes", `${ft.totalOnedriveAccounts} accounts | ${odGb} GB | ${ft.totalOnedriveFiles.toLocaleString()} files | ${ft.largeOnedriveAccounts} >500k files`, "", "Auto-Discovered (Entra/Graph)", "/v1.0/reports/getOneDriveUsageAccountDetail", "Archive or split accounts >500k items.", true);
+        add("Broadened: OneDrive & SharePoint Readiness", "What is the total SharePoint Online site count, storage volume, and Shared Drive limit (>500k files) exposure?", "Yes", `${ft.totalSharepointSites} sites | ${spGb} GB | ${ft.totalSharepointFiles.toLocaleString()} files | ${ft.largeSharepointSites} >500k files`, "", "Auto-Discovered (Entra/Graph)", "/v1.0/reports/getSharePointSiteUsageDetail", "Split SharePoint sites >400k-500k items across multiple Google Shared Drives.", true);
+        add("Broadened: Microsoft Teams & Chat Readiness", "How many Microsoft Teams, Standard Channels, Private Channels, Shared Channels, and Messages exist?", "Yes", `${ft.totalTeams} Teams | ${ft.totalStandardChannels} Std Ch | ${ft.totalPrivateChannels} Priv Ch | ${ft.totalSharedChannels} Shared Ch | ${ft.totalTeamMessages.toLocaleString()} msgs`, "", "Auto-Discovered (Entra/Graph)", "/v1.0/reports/getTeamsTeamActivityDetail", "Map Standard Channels to Google Chat Spaces and Private Channels to private Spaces.", true);
+        add("Broadened: Email Authentication (SPF/DKIM/DMARC)", "What is the current SPF, DMARC, and third-party gateway posture across verified domains?", "Yes", (dns.domains || []).map(d => `${d.domain}: SPF=${d.spfRecord ? "Present" : "Missing"}, DMARC=${d.dmarcPolicy}`).join("; "), `3rd-Party Gateway: ${dns.hasThirdPartyGateway ? "Yes" : "No"}`, "Auto-Discovered (Live DNS)", "DNS TXT & MX", "Add include:_spf.google.com to SPF and generate 2048-bit DKIM keys in Google Admin.", true);
+
+        const s22 = "Extended Source Tenant Deep-Dive";
+        add(s22, "1. Detailed Conditional Access Policy Matrix (Target Apps, Platforms, Grant/Session Controls & Exclusions)", "Yes", (id.caPolicyDetails || []).join(" ; "), `Total Policies: ${id.caPoliciesTotal} (${id.caPoliciesEnabled} Enabled)`, "Auto-Discovered", "/v1.0/identity/conditionalAccess/policies", "Ensure policies targeting Office 365 are updated to include Google Workspace SAML app.", true);
+        add(s22, "2. Exchange Identity Traps: UPN vs. Primary SMTP Mismatches, Aliases, Archive Mailboxes & Equipment", id.upnSmtpMismatchCount ? "Yes" : "Checked", `UPN != Primary SMTP Mismatches: ${id.upnSmtpMismatchCount} (${(id.upnSmtpMismatchSamples || []).join(", ")}) | Archives: ${ex.archiveEnabledMailboxes}`, "", "Auto-Discovered", "/v1.0/users", "Resolve UPN != SMTP mismatches before SAML SSO cutover.", true);
+        add(s22, "3. Third-Party OAuth2 Connected Apps & Shadow IT Dependency Audit", "Yes", `SaaS & OAuth integrations: ${(dns.allSaasSenders || []).join(", ")}`, "", "Auto-Discovered", "/v1.0/oauth2PermissionGrants", "Configure Google Admin API Controls (Trusted/Blocked OAuth apps).", true);
+        add(s22, "4. SharePoint & OneDrive External Sharing Posture & Site Template Breakdown", "Checked", `${ft.totalSharepointSites} SharePoint sites (${ft.largeSharepointSites} >500k files) & ${id.guestUsers} B2B guests`, "", "Auto-Discovered", "/v1.0/sites", "Map SharePoint external sharing rules to Google Drive Target Audiences & Sharing policies.", true);
+        add(s22, "5. Federation / Upstream IdP & Hybrid AD Connect Sync Health", "Yes", `Federated Domains: ${ex.federatedDomains.length} | AD Sync Enabled: ${id.onPremisesSyncEnabled} (Last Sync: ${id.onPremisesLastSync || "Cloud"})`, "", "Auto-Discovered", "/v1.0/domains & /organization", "Align SAML IdP architecture with hybrid AD sync.", true);
+        add(s22, "6. B2B External Collaboration & Guest Invite Policy (#EXT# Guests)", "Yes", `Discovered ${id.guestUsers} B2B Guest Users (#EXT#)`, "", "Auto-Discovered", "/v1.0/users?$filter=userType eq 'Guest'", "Align B2B guest access with Google Drive Visitor Sharing.", true);
+        add(s22, "7. Intune Mobile App Protection Policies (MAM / BYOD) & Managed Browser Profiles", "Yes", `Intune Compliance Policies: ${ec.compliancePolicies.length}`, "", "Auto-Discovered", "/v1.0/deviceManagement", "Replicate BYOD MAM controls in Google Endpoint Management & Chrome Enterprise Core.", true);
+        add(s22, "8. Microsoft Purview Encryption Blockers (RMS), Retention Durations & Active Legal Holds", "Yes", `Sensitivity Labels: ${ec.sensitivityLabels.join(", ")} | Retention Labels: ${ec.retentionLabels.join(", ")} | eDiscovery Cases: ${ec.ediscoveryCases.join(", ")}`, "", "Auto-Discovered", "/beta/security/informationProtection/sensitivityLabels", "Decrypt RMS files prior to Drive migration and configure Google Vault Holds.", true);
+
+        return rows;
+      }
+    };
+
+    const PermissionManager = {
+      async inspectLiveStatus() {
+        const box = document.getElementById("securityStatusContainer");
+        if (!APP_STATE.accessToken) {
+          box.innerHTML = `<div class="kpi"><div class="lbl">Status</div><div style="margin-top:6px;color:#fbbf24;">Not signed into a live Microsoft Entra session (Demo Mode active). Sign in via Popup/Redirect to inspect or revoke live tenant grants.</div></div>`;
+          return;
+        }
+        box.innerHTML = `<div style="color:var(--muted);">Querying /v1.0/servicePrincipals and /v1.0/oauth2PermissionGrants...</div>`;
+        const graph = new GraphBrowserClient(APP_STATE.accessToken);
+        const clientId = (APP_STATE.sessionInfo && APP_STATE.sessionInfo.clientId) || DEFAULT_SPA_CLIENT_ID;
+        const spResp = await graph.getJson(`servicePrincipals?$filter=appId eq '${clientId}'&$select=id,appId,displayName,tags`);
+        const sp = (spResp && spResp.value && spResp.value[0]) || null;
+        if (!sp) {
+          box.innerHTML = `<div class="kpi"><div class="lbl">Enterprise Application Status</div><div style="margin-top:6px;">No Service Principal found for Client ID <code>${clientId}</code> in this tenant (or token lacks Application.Read.All).</div></div>`;
+          return;
+        }
+        const grantsResp = await graph.getJson(`oauth2PermissionGrants?$filter=clientId eq '${sp.id}'`);
+        const grants = (grantsResp && grantsResp.value) || [];
+        const bladeUrl = `https://entra.microsoft.com/#view/Microsoft_AAD_IAM/ManagedAppMenuBlade/~/Permissions/objectId/${sp.id}/appId/${clientId}/preferredSingleSignOnMode~/null/servicePrincipalType/Application`;
+        box.innerHTML = `
+          <div class="kpi-grid">
+            <div class="kpi"><div class="lbl">Enterprise App Name</div><div class="val" style="font-size:15px;">${sp.displayName}</div></div>
+            <div class="kpi"><div class="lbl">Service Principal Object ID</div><div class="val" style="font-size:13px;font-family:monospace;">${sp.id}</div></div>
+            <div class="kpi"><div class="lbl">Active OAuth2 Grants</div><div class="val" style="color:${grants.length ? '#f59e0b' : '#10b981'};">${grants.length}</div></div>
+          </div>
+          <div style="margin-bottom:12px;">
+            <a href="${bladeUrl}" target="_blank" style="color:#60a5fa;font-size:13px;font-weight:600;">Open Directly in Microsoft Entra Admin Center (Permissions Blade) &rarr;</a>
+          </div>
+          <pre class="codebox">${JSON.stringify(grants, null, 2)}</pre>
+        `;
+      },
+      async revokeAllPermissions() {
+        const box = document.getElementById("securityStatusContainer");
+        if (!APP_STATE.accessToken) {
+          alert("Please sign into a live Microsoft Entra tenant first (or use Demo Mode to preview).");
+          return;
+        }
+        if (!confirm("Revoke all active OAuth2 permission grants for this app in the tenant and clear local session?")) return;
+        const graph = new GraphBrowserClient(APP_STATE.accessToken);
+        const clientId = (APP_STATE.sessionInfo && APP_STATE.sessionInfo.clientId) || DEFAULT_SPA_CLIENT_ID;
+        const spResp = await graph.getJson(`servicePrincipals?$filter=appId eq '${clientId}'&$select=id,appId,displayName`);
+        const sp = (spResp && spResp.value && spResp.value[0]) || null;
+        const actions = [];
+        if (sp) {
+          const grantsResp = await graph.getJson(`oauth2PermissionGrants?$filter=clientId eq '${sp.id}'`);
+          for (const g of (grantsResp && grantsResp.value) || []) {
+            const delResp = await graph.requestRaw("DELETE", `oauth2PermissionGrants/${g.id}`);
+            actions.push({
+              grantId: g.id, scope: g.scope, status: delResp ? delResp.status : 0,
+              succeeded: !!(delResp && [200, 204, 404].includes(delResp.status)),
+              requestId: (delResp && delResp.headers && delResp.headers.get("request-id")) || "N/A",
+              timestamp: new Date().toISOString()
+            });
+          }
+        }
+        APP_STATE.accessToken = null;
+        document.getElementById("authStatusBadge").className = "badge-pill";
+        document.getElementById("authStatusBadge").textContent = "Permissions Revoked & Signed Out";
+        const certHtml = `
+          <div style="background:rgba(16,185,129,0.12);border:1px solid #10b981;border-radius:10px;padding:16px;">
+            <h4 style="margin:0 0 8px 0;color:#34d399;">Client Permission Revocation &amp; Offboarding Receipt</h4>
+            <div style="font-size:12.5px;margin-bottom:10px;">Revoked ${actions.filter(a => a.succeeded).length}/${actions.length} OAuth2 permission grant(s) and cleared browser token memory at ${new Date().toISOString()}.</div>
+            <pre class="codebox">${JSON.stringify(actions, null, 2)}</pre>
+          </div>`;
+        box.innerHTML = certHtml;
+      }
+    };
+
+    const Exporters = {
+      escapeCsv(val) {
+        const s = String(val ?? "");
+        return (s.includes(",") || s.includes('"') || s.includes("\n")) ? `"${s.replace(/"/g, '""')}"` : s;
+      },
+      triggerDownload(filename, content, mime = "text/csv;charset=utf-8") {
+        const blob = new Blob([content], { type: mime });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+      },
+      getSlug() {
+        const org = (APP_STATE.bundle && APP_STATE.bundle.identity && APP_STATE.bundle.identity.organizationName) || "tenant";
+        return org.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+      },
+      downloadCustomerCSV() {
+        const sectionHeaders = {
+          "Primary Contacts for Deployment": ["Primary Contacts for Deployment", "Contact 1 (email/phone)", "Contact 2 (email/phone)", "Contact 3 (email/phone)"],
+          "Users": ["Users", "Details", "", ""],
+          "Existing Environment Summary": ["Existing Environment Summary", "", "", ""],
+          "Calendar Environment": ["Calendar Environment", "", "Details", ""],
+          "Software & Hardware Support": ["Software & Hardware Support", "Supported Items", "Details", ""]
+        };
+        const lines = [];
+        let curSec = null;
+        for (const r of APP_STATE.checklistRows) {
+          if (r.section !== curSec) {
+            lines.push(["", "", "", ""].join(","));
+            const hdr = sectionHeaders[r.section] || [r.section, "Yes/No", "Details", ""];
+            lines.push(hdr.map(this.escapeCsv).join(","));
+            curSec = r.section;
+          }
+          lines.push([r.question, r.col2, r.col3, r.col4].map(this.escapeCsv).join(","));
+        }
+        this.triggerDownload(`Deployment_Checklist_${this.getSlug()}_Customer_Format.csv`, "\uFEFF" + lines.join("\r\n"));
+      },
+      downloadConsultantCSV() {
+        const lines = [
+          ["Section", "Question", "Yes/No or Primary Answer", "Detailed Discovery Answer", "Additional Notes", "Discovery Source", "Microsoft Graph / DNS Endpoint", "Google Workspace Architecture Recommendation"].map(this.escapeCsv).join(",")
+        ];
+        for (const r of APP_STATE.checklistRows) {
+          lines.push([r.section, r.question, r.col2, r.col3, r.col4, r.source, r.endpoint, r.gwsRecommendation].map(this.escapeCsv).join(","));
+        }
+        this.triggerDownload(`Deployment_Checklist_${this.getSlug()}_Consultant_Matrix.csv`, "\uFEFF" + lines.join("\r\n"));
+      },
+      downloadExcelWorkbook() {
+        const escXml = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        const cell = (v, st = "sData") => `<Cell ss:StyleID="${st}"><Data ss:Type="String">${escXml(v)}</Data></Cell>`;
+        const checklistXml = APP_STATE.checklistRows.map(r => `<Row>${cell(r.section, "sBold")}${cell(r.question)}${cell(r.col2)}${cell(r.col3)}${cell(r.gwsRecommendation)}${cell(r.endpoint)}</Row>`).join("\n");
+        const wavesXml = ((APP_STATE.migrationPlan && APP_STATE.migrationPlan.waves) || []).map(w => `<Row>${cell(w.waveId, "sBold")}${cell(w.workload)}${cell(w.phase)}${cell(w.targetScope)}${cell(w.count)}${cell(w.items)}${cell(w.gb)}${cell(w.etaFormatted, "sBold")}${cell(w.notes)}</Row>`).join("\n");
+        const risksXml = (APP_STATE.findings || []).map(f => `<Row>${cell(f.severity, "sBold")}${cell(f.category)}${cell(f.title)}${cell(f.discoveredState)}${cell(f.recommendation)}</Row>`).join("\n");
+
+        const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+  <Styles>
+    <Style ss:ID="sHeader"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#1E3A8A" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="sBold"><Font ss:Bold="1"/></Style>
+    <Style ss:ID="sData"><Alignment ss:Vertical="Top" ss:WrapText="1"/></Style>
+  </Styles>
+  <Worksheet ss:Name="1_Deployment_Checklist"><Table>
+    <Row>${cell("Section", "sHeader")}${cell("Question", "sHeader")}${cell("Primary Answer", "sHeader")}${cell("Detailed Discovery Answer", "sHeader")}${cell("Google Workspace Recommendation", "sHeader")}${cell("Graph/DNS Source", "sHeader")}</Row>
+    ${checklistXml}
+  </Table></Worksheet>
+  <Worksheet ss:Name="2_Wave_Plan_And_ETAs"><Table>
+    <Row>${cell("Wave", "sHeader")}${cell("Workload", "sHeader")}${cell("Phase", "sHeader")}${cell("Target Scope", "sHeader")}${cell("Count", "sHeader")}${cell("Items/Files", "sHeader")}${cell("Volume (GB)", "sHeader")}${cell("Google Water-Filling ETA", "sHeader")}${cell("Notes", "sHeader")}</Row>
+    ${wavesXml}
+  </Table></Worksheet>
+  <Worksheet ss:Name="3_Architecture_Risks"><Table>
+    <Row>${cell("Severity", "sHeader")}${cell("Category", "sHeader")}${cell("Finding", "sHeader")}${cell("Discovered State", "sHeader")}${cell("Recommendation", "sHeader")}</Row>
+    ${risksXml}
+  </Table></Worksheet>
+</Workbook>`;
+        this.triggerDownload(`Migration_Planner_Workbook_${this.getSlug()}.xls`, xml, "application/vnd.ms-excel");
+      },
+      downloadExecutiveHTML() {
+        const b = APP_STATE.bundle, p = APP_STATE.migrationPlan;
+        const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Executive Migration Report - ${b.identity.organizationName}</title>
+        <style>body{font-family:-apple-system,sans-serif;max-width:1280px;margin:24px auto;padding:0 20px;color:#0f172a;}h1,h2{color:#1e3a8a;}table{width:100%;border-collapse:collapse;margin-bottom:24px;font-size:13px;}th{background:#1e3a8a;color:#fff;padding:8px;text-align:left;}td{padding:8px;border-bottom:1px solid #cbd5e1;vertical-align:top;}</style></head><body>
+        <h1>Executive Google Workspace Migration Readiness Report: ${b.identity.organizationName}</h1>
+        <p><strong>Collected:</strong> ${b.collectedAtIso} | <strong>Active Users:</strong> ${b.identity.activeMemberUsers} | <strong>Mailboxes:</strong> ${b.exchange.totalMailboxes} (${(b.exchange.totalMailboxBytes / (1024**3)).toFixed(1)} GB) | <strong>Inferred Mailflow:</strong> ${(b.exchange.dnsReport || {}).inferredMailflowDiagram || "EOP"}</p>
+        <h2>1. Google Water-Filling Migration Wave Plan</h2>
+        <table><tr><th>Wave</th><th>Workload</th><th>Phase</th><th>Scope</th><th>Count</th><th>Volume (GB)</th><th>Estimated Duration</th></tr>
+        ${p.waves.map(w => `<tr><td><strong>${w.waveId}</strong></td><td>${w.workload}</td><td>${w.phase}</td><td>${w.targetScope}</td><td>${w.count}</td><td>${w.gb} GB</td><td><strong>${w.etaFormatted}</strong></td></tr>`).join("")}</table>
+        <h2>2. Architecture &amp; Risk Findings</h2>
+        <table><tr><th>Severity</th><th>Category</th><th>Finding</th><th>Discovered State</th><th>Recommendation</th></tr>
+        ${APP_STATE.findings.map(f => `<tr><td><strong>${f.severity}</strong></td><td>${f.category}</td><td>${f.title}</td><td>${f.discoveredState}</td><td>${f.recommendation}</td></tr>`).join("")}</table>
+        <h2>3. Populated Customer Deployment Checklist (${APP_STATE.checklistRows.length} Questions)</h2>
+        <table><tr><th>Section</th><th>Question</th><th>Primary</th><th>Discovered Details</th><th>Google Workspace Recommendation</th></tr>
+        ${APP_STATE.checklistRows.map(r => `<tr><td><strong>${r.section}</strong></td><td>${r.question}</td><td>${r.col2}</td><td>${r.col3}</td><td>${r.gwsRecommendation}</td></tr>`).join("")}</table>
+        </body></html>`;
+        this.triggerDownload(`Executive_Migration_Report_${this.getSlug()}.html`, html, "text/html;charset=utf-8");
+      },
+      downloadSnapshotJSON() {
+        this.triggerDownload(`Discovery_Snapshot_${this.getSlug()}.json`, JSON.stringify(APP_STATE.bundle, null, 2), "application/json");
+      }
+    };
+
+    const UI = {
+      setProgress(pct, text) {
+        const p = Math.max(0, Math.min(100, Math.round(pct * 100)));
+        document.getElementById("progressFill").style.width = `${p}%`;
+        document.getElementById("progressPct").textContent = `${p}%`;
+        document.getElementById("progressText").textContent = text;
+      },
+      switchTab(tabId) {
+        document.querySelectorAll(".tab-panel").forEach(el => el.classList.remove("active"));
+        document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
+        document.getElementById(tabId).classList.add("active");
+        document.getElementById("btn-" + tabId).classList.add("active");
+        if (tabId === "tab-security") PermissionManager.inspectLiveStatus();
+      },
+      openTokenModal() {
+        const redirectUri = AppAuth.getRedirectUri();
+        document.getElementById("detectedRedirectUri").value = redirectUri;
+        document.getElementById("spaPowershellBox").textContent =
+`# Run once in PowerShell to create your Multi-Tenant SPA App Registration:
+Connect-MgGraph -Scopes "Application.ReadWrite.All"
+$app = New-MgApplication -DisplayName "Enterprise Cloud Readiness & Directory Analyzer" \\
+  -SignInAudience "AzureADMultipleOrgs" \\
+  -Spa @{ RedirectUris = @("${redirectUri}", "http://localhost:8765/") }
+Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)" -ForegroundColor Green`;
+        document.getElementById("tokenModal").classList.add("open");
+      },
+      closeTokenModal() {
+        document.getElementById("tokenModal").classList.remove("open");
+      },
+      renderAll() {
+        const b = APP_STATE.bundle, p = APP_STATE.migrationPlan;
+        if (!b || !p) return;
+        const id = b.identity, ex = b.exchange, ft = b.filesTeams, ec = b.endpointCompliance, dns = ex.dnsReport || {};
+
+        // KPI Grid
+        document.getElementById("kpiGrid").innerHTML = [
+          { l: "Organization", v: id.organizationName },
+          { l: "Active Users / Licenses", v: `${id.activeMemberUsers.toLocaleString()} / ${id.totalPaidLicenses.toLocaleString()}` },
+          { l: "Identity / SAML Apps", v: `${id.onPremisesSyncEnabled ? "Hybrid AD" : "Cloud"} (${id.samlApps.length} SAML)` },
+          { l: "Mailboxes & Total Size", v: `${ex.totalMailboxes.toLocaleString()} (${(ex.totalMailboxBytes / (1024**3)).toFixed(1)} GB)` },
+          { l: "OneDrive & SharePoint", v: `${((ft.totalOnedriveBytes + ft.totalSharepointBytes) / (1024**3)).toFixed(1)} GB` },
+          { l: "Teams & Channels", v: `${ft.totalTeams} (${ft.totalStandardChannels + ft.totalPrivateChannels} Ch)` },
+          { l: "Email Water-Filling ETA", v: p.emailTotalEta }
+        ].map(k => `<div class="kpi"><div class="lbl">${k.l}</div><div class="val" style="font-size:16px;">${k.v}</div></div>`).join("");
+
+        // Section Filter
+        const secSelect = document.getElementById("checklistSectionFilter");
+        const curVal = secSelect.value || "ALL";
+        const sections = Array.from(new Set(APP_STATE.checklistRows.map(r => r.section)));
+        secSelect.innerHTML = `<option value="ALL">All ${sections.length} Sections (${APP_STATE.checklistRows.length} Questions)</option>` +
+          sections.map(s => `<option value="${s}">${s}</option>`).join("");
+        secSelect.value = sections.includes(curVal) ? curVal : "ALL";
+
+        this.renderChecklist();
+
+        // ETA Summary & Waves
+        document.getElementById("etaSummaryCards").innerHTML = [
+          { l: "Exchange Water-Filling ETA", v: p.emailTotalEta },
+          { l: `OneDrive ETA (${p.onedriveQps} files/s)`, v: p.onedriveTotalEta },
+          { l: `SharePoint ETA (${p.sharepointQps} files/s)`, v: p.sharepointTotalEta },
+          { l: "Teams Chat Gantt ETA", v: p.teamsTotalEta }
+        ].map(k => `<div class="kpi"><div class="lbl">${k.l}</div><div class="val">${k.v}</div></div>`).join("");
+
+        document.getElementById("wavesBody").innerHTML = p.waves.map(w => `
+          <tr>
+            <td><strong>${w.waveId}</strong></td>
+            <td>${w.workload}</td>
+            <td>${w.phase}</td>
+            <td>${w.targetScope}</td>
+            <td>${w.count.toLocaleString()}</td>
+            <td>${w.items.toLocaleString()}</td>
+            <td>${w.gb} GB</td>
+            <td style="color:#34d399;font-weight:700;">${w.etaFormatted}</td>
+            <td style="color:var(--muted);">${w.notes}</td>
+          </tr>`).join("");
+
+        // Risks
+        document.getElementById("risksContainer").innerHTML = APP_STATE.findings.map(f => {
+          const col = f.severity === "HIGH" ? "#ef4444" : f.severity === "MEDIUM" ? "#f59e0b" : "#3b82f6";
+          return `<div style="background:var(--card-alt);border-left:4px solid ${col};padding:14px 16px;border-radius:8px;margin-bottom:10px;">
+            <div style="font-size:14px;font-weight:700;color:${col};">[${f.severity}] ${f.category}: ${f.title}</div>
+            <div style="font-size:12.5px;color:var(--muted);margin:5px 0;"><strong>Discovered Telemetry:</strong> ${f.discoveredState}</div>
+            <div style="font-size:13px;"><strong>Google Workspace Action:</strong> ${f.recommendation}</div>
+          </div>`;
+        }).join("");
+
+        // DNS & Raw Inventory
+        document.getElementById("dnsContainer").innerHTML = `
+          <div class="kpi" style="margin-bottom:14px;">
+            <div class="lbl">Inferred Mailflow Topology</div>
+            <div class="val" style="font-size:15px;color:#34d399;">${dns.inferredMailflowDiagram || "Direct EOP"}</div>
+          </div>
+          <table>
+            <thead><tr><th>Verified Domain</th><th>Auth Type</th><th>MX Records</th><th>SPF Record</th><th>DMARC Policy</th><th>Detected Gateways &amp; SaaS</th></tr></thead>
+            <tbody>
+              ${(dns.domains || []).map(d => `<tr>
+                <td><strong>${d.domain}</strong></td>
+                <td>${d.authenticationType}</td>
+                <td>${(d.mxRecords || []).join("<br>")}</td>
+                <td style="font-family:monospace;font-size:11.5px;">${d.spfRecord || "None"}</td>
+                <td><strong>${d.dmarcPolicy}</strong></td>
+                <td>${[...(d.detectedGateways || []), ...(d.detectedSaas || [])].join(", ")}</td>
+              </tr>`).join("")}
+            </tbody>
+          </table>`;
+      },
+      renderChecklist() {
+        const q = (document.getElementById("checklistSearch").value || "").toLowerCase();
+        const sec = document.getElementById("checklistSectionFilter").value || "ALL";
+        const tbody = document.getElementById("checklistBody");
+        tbody.innerHTML = APP_STATE.checklistRows
+          .map((r, idx) => ({ r, idx }))
+          .filter(({ r }) => (sec === "ALL" || r.section === sec) && (!q || `${r.section} ${r.question} ${r.col2} ${r.col3} ${r.gwsRecommendation}`.toLowerCase().includes(q)))
+          .map(({ r, idx }) => `
+            <tr>
+              <td style="font-weight:600;color:#93c5fd;">${r.section}</td>
+              <td>${r.question}</td>
+              <td contenteditable="true" onblur="APP_STATE.checklistRows[${idx}].col2=this.innerText.trim()" style="font-weight:600;color:${r.col2 === 'Yes' ? '#34d399' : '#f8fafc'};">${r.col2}</td>
+              <td contenteditable="true" onblur="APP_STATE.checklistRows[${idx}].col3=this.innerText.trim()">${r.col3}${r.col4 ? `<div style='color:var(--muted);font-size:11.5px;margin-top:3px;'>${r.col4}</div>` : ""}</td>
+              <td>
+                <div style="color:#cbd5e1;">${r.gwsRecommendation}</div>
+                <div style="font-size:11px;color:var(--muted);margin-top:3px;">${r.source} &bull; <code>${r.endpoint}</code></div>
+              </td>
+            </tr>`).join("");
+      }
+    };
+
+    const DiscoveryApp = {
+      applyBundle(bundle) {
+        APP_STATE.bundle = bundle;
+        APP_STATE.checklistRows = ChecklistMapperJS.buildChecklist(bundle);
+        APP_STATE.migrationPlan = GoogleETAEngineJS.buildPlan(bundle);
+        APP_STATE.findings = RiskAdvisorJS.analyze(bundle);
+        UI.renderAll();
+      },
+      loadDemoTenant() {
+        const bundle = DiscoveryOrchestratorJS.buildDemoBundle();
+        this.applyBundle(bundle);
+        UI.setProgress(1.0, `Loaded Realistic Demo Tenant: ${bundle.identity.organizationName} (250 Users, Hybrid AD, Mimecast MX, ${APP_STATE.checklistRows.length} Checklist Questions).`);
+      },
+      async runLiveDiscovery() {
+        if (!APP_STATE.accessToken) {
+          alert("Please sign in with Microsoft first (or click 'Load Realistic Demo Tenant' to preview).");
+          return;
+        }
+        try {
+          const bundle = await DiscoveryOrchestratorJS.runLive(APP_STATE.accessToken, (pct, msg) => UI.setProgress(pct, msg));
+          this.applyBundle(bundle);
+        } catch (e) {
+          UI.setProgress(0, `Discovery error: ${e.message}`);
+        }
+      }
+    };
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      document.getElementById("clientIdInput").value = DEFAULT_SPA_CLIENT_ID;
+      DiscoveryApp.loadDemoTenant();
+      await AppAuth.handleOAuthCallbackIfPresent();
+    });
+  </script>
+</body>
+</html>

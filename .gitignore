@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+output/
+*.xls
+*.csv
+!*_Template.csv
+.enterprise_migration_planner_*.json
