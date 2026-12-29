@@ -546,10 +546,10 @@
   </header>
 
   <div class="portal-body">
-    <!-- LEFT SIDEBAR (CLEAN MINIMALIST GLOBAL IT PORTAL STYLE) -->
+    <!-- LEFT SIDEBAR (MATCHING PORTAL.GLOBALIT.COM.TR) -->
     <aside class="portal-sidebar">
       <button class="sidebar-nav-btn active" id="btn-tab-home" onclick="UI.switchTab('tab-home')">
-        <svg class="nav-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1V9.5z"/></svg>
+        <span class="nav-ico">🏠</span>
         <span>Anasayfa</span>
       </button>
 
@@ -558,93 +558,69 @@
         <div class="p-avatar" id="sidebarAvatarInit">E</div>
         <div class="p-info">
           <div class="p-name" id="sidebarProfileName">Enes Taşdemir</div>
-          <div class="p-role" id="sidebarProfileRole">Cloud Engineer, Google...</div>
+          <div class="p-role" id="sidebarProfileRole">Cloud Engineer, Google Workspace</div>
         </div>
       </div>
 
+      <div class="sidebar-section-lbl">Keşif &amp; Göç Modülleri</div>
+      <button class="sidebar-nav-btn" id="btn-tab-connect" onclick="UI.switchTab('tab-connect')">
+        <span class="nav-ico">🔌</span>
+        <span>M365 Bağlantı &amp; Keşif Başlat</span>
+      </button>
       <button class="sidebar-nav-btn" id="btn-tab-checklist" onclick="UI.switchTab('tab-checklist')">
-        <svg class="nav-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span class="nav-ico">📋</span>
         <span>Kurulum Kontrol Listesi</span>
       </button>
       <button class="sidebar-nav-btn" id="btn-tab-users" onclick="UI.switchTab('tab-users')">
-        <svg class="nav-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-        <span>Kullanıcı Yönetimi</span>
+        <span class="nav-ico">👥</span>
+        <span>Kullanıcı Yönetimi &amp; Kullanım</span>
       </button>
       <button class="sidebar-nav-btn" id="btn-tab-groups" onclick="UI.switchTab('tab-groups')">
-        <svg class="nav-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span class="nav-ico">👪</span>
         <span>Gruplar, Teams ve Üyeler</span>
       </button>
       <button class="sidebar-nav-btn" id="btn-tab-eta" onclick="UI.switchTab('tab-eta')">
-        <svg class="nav-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-        <span>Göç Planı ve Süreler</span>
+        <span class="nav-ico">⏱️</span>
+        <span>Göç Planı ve Süreler (ETA)</span>
       </button>
       <button class="sidebar-nav-btn" id="btn-tab-risks" onclick="UI.switchTab('tab-risks')">
-        <svg class="nav-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span class="nav-ico">⚠️</span>
         <span>Mimari ve Risk Analizi</span>
       </button>
       <button class="sidebar-nav-btn" id="btn-tab-dns" onclick="UI.switchTab('tab-dns')">
-        <svg class="nav-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-        <span>DNS &amp; Mailflow</span>
+        <span class="nav-ico">🌐</span>
+        <span>DNS &amp; Mailflow Topolojisi</span>
       </button>
       <button class="sidebar-nav-btn" id="btn-tab-security" onclick="UI.switchTab('tab-security')">
-        <svg class="nav-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <span>Yetki &amp; Veri Silme</span>
+        <span class="nav-ico">🛡️</span>
+        <span>Yetki Yönetimi &amp; Veri Silme</span>
       </button>
+
+      <div class="sidebar-section-lbl">Formlar &amp; Raporlama</div>
       <button class="sidebar-nav-btn" onclick="UI.openReportBackModal()">
-        <svg class="nav-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-        <span>Formlar &amp; Rapor Gönder</span>
+        <span class="nav-ico">📤</span>
+        <span>Drive &amp; BigQuery Gönder</span>
+      </button>
+      <button class="sidebar-nav-btn" onclick="Exporters.downloadExcelWorkbook()">
+        <span class="nav-ico">📊</span>
+        <span>Excel Çalışma Kitabı (.xls)</span>
+      </button>
+      <button class="sidebar-nav-btn" style="color:var(--brand-red);" onclick="UI.openDataWipeModal(false)">
+        <span class="nav-ico">🧹</span>
+        <span>Ekrandaki Verileri Sil</span>
       </button>
 
       <div class="sidebar-footer">
         <span>Powered by <strong style="color:var(--brand-charcoal);">GLOBAL</strong><strong style="color:var(--brand-red);">IT</strong></span>
+        <span>v2.5</span>
       </div>
     </aside>
 
     <!-- MAIN CONTENT CANVAS -->
     <main class="portal-main">
 
-      <!-- TAB 0: ANASAYFA (GLOBAL IT PORTAL OVERVIEW DASHBOARD) -->
+      <!-- TAB 0: ANASAYFA (PURE SUMMARIES, LINKS & WORKSPACE WIDGETS — NO CONNECTION CLUTTER) -->
       <div class="tab-panel active" id="tab-home">
-
-        <!-- COMPACT HERO / CONNECTION CARD (ONLY ON ANASAYFA) -->
-        <div class="portal-card" style="margin-bottom:16px;padding:16px 20px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-            <div>
-              <div style="font-size:15px;font-weight:700;color:#111827;">Microsoft 365 &amp; Entra ID Otomatik Keşif Bağlantısı</div>
-              <div style="font-size:12px;color:var(--muted);margin-top:2px;" id="progressText">Hazır. Müşteri tenant'ına bağlanın veya Demo verileriyle keşif raporlarını inceleyin.</div>
-            </div>
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-              <select id="scopeSelect" title="Çalıştırma Stili (Salt-Okunur Yetki Seviyesi)" onchange="UI.renderScopePreviewBanner()" style="max-width:290px;">
-                <option value="minimal_bootstrap">Seviye 1: Temel Dizin &amp; Kullanıcı (4 Yetki)</option>
-                <option value="core_least_privilege">Seviye 2: Kullanıcı, Grup Üyeleri &amp; Kullanım (8 Yetki)</option>
-                <option value="standard_workloads">Seviye 3: SharePoint, Teams &amp; SSO (13 Yetki)</option>
-                <option value="full_discovery" selected>Seviye 4: Tam Kapsamlı Salt-Okunur Keşif (18 Yetki)</option>
-                <option value="permission_lifecycle">Seviye 5 (Step-Up): Yetki Kaldırma (Revoke)</option>
-              </select>
-              <button onclick="AppAuth.openPreEntraScopeModal('popup')">Microsoft ile Bağlan</button>
-              <button class="green" id="runScanBtn" onclick="DiscoveryApp.runLiveDiscovery()">Keşfi Başlat</button>
-              <button class="secondary" onclick="UI.openDataWipeModal(false)" title="Ekrandaki verileri temizle">Verileri Sil</button>
-              <button class="red" id="revokeBtn" onclick="UI.switchTab('tab-security')" style="display:none;">Yetkileri Kaldır</button>
-            </div>
-          </div>
-
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid #f3f4f6;">
-            <div id="scopePreviewBanner" style="font-size:12px;"></div>
-            <details style="font-size:12px;color:var(--muted);">
-              <summary style="cursor:pointer;font-weight:600;">Gelişmiş Bağlantı Ayarları (Client ID / Redirect / Manuel Token / Demo)</summary>
-              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;">
-                <input id="tenantInput" value="organizations" placeholder="Tenant ID / Domain" style="width:150px;font-size:12px;">
-                <input id="clientIdInput" value="" placeholder="Multi-Tenant SPA Client ID" style="width:230px;font-size:12px;">
-                <label style="font-size:12px;display:flex;align-items:center;gap:4px;"><input type="checkbox" id="adminConsentChk"> Admin Consent</label>
-                <button class="secondary" style="padding:5px 10px;font-size:12px;" onclick="AppAuth.openPreEntraScopeModal('redirect')">Redirect Giriş</button>
-                <button class="secondary" style="padding:5px 10px;font-size:12px;" onclick="UI.openTokenModal()">Token Yapıştır</button>
-                <button class="secondary" style="padding:5px 10px;font-size:12px;" onclick="DiscoveryApp.loadDemoTenant()">Demo Tenant Yükle</button>
-              </div>
-            </details>
-          </div>
-          <div style="display:none;"><div id="progressFill"></div><div id="progressPct"></div></div>
-        </div>
-
         <div class="kpi-grid" id="kpiGrid"></div>
 
         <div class="portal-widgets-grid">
@@ -652,9 +628,16 @@
           <div class="portal-card">
             <div class="portal-card-header">
               <h3 class="portal-card-title">Yararlı Linkler &amp; Hızlı Rapor Çıktıları</h3>
-              <span class="portal-card-action" onclick="UI.switchTab('tab-checklist')">Tümünü Gör</span>
+              <span class="portal-card-action" onclick="UI.switchTab('tab-connect')">M365 Bağlantı &amp; Keşif &rarr;</span>
             </div>
 
+            <div class="portal-link-row" onclick="UI.switchTab('tab-connect')">
+              <div class="portal-red-circle">▶</div>
+              <div>
+                <div class="portal-link-text">Microsoft 365 &amp; Entra ID Otomatik Keşif Bağlantısı</div>
+                <div class="portal-link-sub">Müşteri tenant'ına salt-okunur bağlanın, yetki seviyelerini seçin ve keşfi başlatın.</div>
+              </div>
+            </div>
             <div class="portal-link-row" onclick="Exporters.downloadExcelWorkbook()">
               <div class="portal-red-circle">▶</div>
               <div>
@@ -683,13 +666,6 @@
                 <div class="portal-link-sub">Müşteri şablonuna birebir uyumlu 22 bölüm / 73+ soru yanıt matrisi.</div>
               </div>
             </div>
-            <div class="portal-link-row" onclick="Exporters.downloadExecutiveHTML()">
-              <div class="portal-red-circle">▶</div>
-              <div>
-                <div class="portal-link-text">Yönetici Özeti Raporu (Executive HTML)</div>
-                <div class="portal-link-sub">Müşteri yönetimi ve CISO sunumu için tek dosya özet rapor.</div>
-              </div>
-            </div>
             <div class="portal-link-row" onclick="UI.openReportBackModal()">
               <div class="portal-red-circle" style="background:#ffffff;color:var(--brand-red);border:2px solid var(--brand-red);font-weight:800;">✓+</div>
               <div>
@@ -704,7 +680,7 @@
             <div class="portal-card">
               <div class="portal-card-header">
                 <h3 class="portal-card-title">Aktif Tenant Keşif Özeti</h3>
-                <span class="portal-card-action" onclick="UI.switchTab('tab-risks')">Mimari Bulgulara Git</span>
+                <span class="portal-card-action" onclick="UI.switchTab('tab-connect')">Tenant Değiştir / Yeniden Tara</span>
               </div>
               <div id="portalTenantAnnouncementBox" style="display:flex;gap:14px;align-items:center;"></div>
             </div>
@@ -744,6 +720,54 @@
             <div class="portal-card" id="portalLocationCard"></div>
             <div class="portal-card" id="portalThroughputCard"></div>
           </div>
+        </div>
+      </div>
+
+      <!-- DEDICATED PAGE FOR MAIN ACTION: MICROSOFT 365 & ENTRA ID OTOMATİK KEŞİF BAĞLANTISI -->
+      <div class="tab-panel" id="tab-connect">
+        <div class="topbar" style="border:none;box-shadow:none;padding:4px 0;margin-bottom:14px;">
+          <div class="topbar-header">
+            <h1>
+              <span>Microsoft Entra ID / M365 Tenant Bağlantısı ve Salt-Okunur (Read-Only) Keşif</span>
+            </h1>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button class="secondary" style="padding:5px 10px;font-size:12px;" onclick="UI.openDataWipeModal(false)">🧹 Verileri Ekrandan Sil</button>
+              <button id="reportBackTopBtn" style="padding:6px 12px;font-size:12px;background:var(--brand-red);" onclick="UI.openReportBackModal()">📤 Drive &amp; BigQuery'ye Gönder</button>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <input id="tenantInput" value="organizations" placeholder="Tenant ID veya Domain (varsayılan: organizations)" style="width:175px;" title="Otomatik multi-tenant SSO için 'organizations' bırakın">
+            <input id="clientIdInput" value="" placeholder="Multi-Tenant SPA Client ID" style="width:245px;" title="Multi-Tenant SPA App Registration Client ID">
+            <select id="scopeSelect" title="Çalıştırma Stili ve Alınacak Salt-Okunur Yetki Seviyesi" onchange="UI.renderScopePreviewBanner()">
+              <option value="minimal_bootstrap">Seviye 1: Temel Dizin &amp; Kullanıcı Okuma (4 Salt-Okunur Yetki)</option>
+              <option value="core_least_privilege">Seviye 2: Kullanıcı, Grup/Teams Üyeleri &amp; Kullanım (8 Salt-Okunur Yetki)</option>
+              <option value="standard_workloads">Seviye 3: SharePoint, Teams Kanalları &amp; SSO (13 Salt-Okunur Yetki)</option>
+              <option value="full_discovery" selected>Seviye 4: Tam Kapsamlı Kurumsal Keşif (18 Salt-Okunur Yetki — %100 Read-Only)</option>
+              <option value="permission_lifecycle">Seviye 5 (Üst Seviye / Step-Up): Otomatik API Yetki Kaldırma (Revoke)</option>
+            </select>
+            <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:4px;">
+              <input type="checkbox" id="adminConsentChk"> Admin Consent İste
+            </label>
+
+            <button onclick="AppAuth.openPreEntraScopeModal('popup')">1. Microsoft ile Giriş (Popup)</button>
+            <button class="secondary" onclick="AppAuth.openPreEntraScopeModal('redirect')">Giriş (Redirect)</button>
+            <button class="secondary" onclick="AppAuth.openPreEntraScopeModal('inspect')" title="Entra'ya göndermeden önce alınacak yetkileri ve üst seviye ek yetkileri incele">🔍 Yetkiler &amp; Step-Up</button>
+            <button class="secondary" onclick="UI.openTokenModal()">Token Yapıştır / Kurulum</button>
+            <button class="green" id="runScanBtn" onclick="DiscoveryApp.runLiveDiscovery()">2. Otomatik Keşfi Başlat</button>
+            <button class="secondary" onclick="DiscoveryApp.loadDemoTenant()">Demo Tenant Yükle</button>
+            <button class="red" id="revokeBtn" onclick="UI.switchTab('tab-security')" style="display:none;">Yetkileri Kaldır (Revoke)</button>
+          </div>
+
+          <!-- LIVE PRE-ENTRA SCOPE & STEP-UP PREVIEW BAR -->
+          <div id="scopePreviewBanner" style="margin-top:12px;padding:11px 14px;background:var(--card-alt);border:1px solid var(--border);border-radius:8px;font-size:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"></div>
+        </div>
+
+        <!-- PROGRESS BAR -->
+        <div class="progress-bar-wrap" style="margin-bottom:0;background:var(--card-alt);">
+          <div style="font-size:12.5px;min-width:420px;font-weight:500;" id="progressText">Hazır. Başlamak için "Microsoft ile Giriş" veya "Demo Tenant Yükle" butonuna tıklayın.</div>
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+          <div style="font-size:12px;color:var(--muted);min-width:45px;text-align:right;font-weight:700;" id="progressPct">0%</div>
         </div>
       </div>
 
@@ -3396,17 +3420,20 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
         const profile = (document.getElementById("scopeSelect") && document.getElementById("scopeSelect").value) || "full_discovery";
         const plan = AppAuth.computeScopeTierPlan(profile);
         const roBadge = plan.meta.readOnly
-          ? `<span style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;padding:2px 8px;border-radius:12px;font-weight:700;font-size:11px;">✓ %100 Salt-Okunur (${plan.targetScopes.length} Yetki)</span>`
-          : `<span style="background:#fffbeb;color:#b45309;border:1px solid #fcd34d;padding:2px 8px;border-radius:12px;font-weight:700;font-size:11px;">⚠️ Step-Up Yetki Kaldırma (${plan.targetScopes.length} Yetki)</span>`;
-        const nextLink = plan.nextTier
-          ? `<span style="color:var(--brand-red);font-weight:600;cursor:pointer;margin-left:8px;" onclick="AppAuth.stepUpToNextTier('${plan.nextTier.profileKey}')">⬆️ Seviye ${plan.nextTier.meta.level}'e Yükselt (+${plan.nextTier.deltaScopes.length} Ek Yetki)</span>`
+          ? `<span style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;padding:2px 8px;border-radius:12px;font-weight:700;font-size:11px;">✓ %100 SALT-OKUNUR / READ-ONLY (${plan.targetScopes.length} Yetki)</span>`
+          : `<span style="background:#fffbeb;color:#b45309;border:1px solid #fcd34d;padding:2px 8px;border-radius:12px;font-weight:700;font-size:11px;">⚠️ STEP-UP YETKİ KALDIRMA MODU (${plan.targetScopes.length} Yetki)</span>`;
+        const nextBtn = plan.nextTier
+          ? `<button class="secondary" style="padding:4px 10px;font-size:11.5px;" onclick="AppAuth.stepUpToNextTier('${plan.nextTier.profileKey}')">⬆️ Seviye ${plan.nextTier.meta.level}'e Yükselt (+${plan.nextTier.deltaScopes.length} Ek Yetki)</button>`
           : "";
         el.innerHTML = `
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             ${roBadge}
-            <span style="color:#4b5563;">${plan.meta.titleTr}</span>
-            <span style="color:#1a73e8;font-weight:600;cursor:pointer;" onclick="AppAuth.openPreEntraScopeModal('inspect')">Alınacak Yetki Listesini Gör &rarr;</span>
-            ${nextLink}
+            <strong style="color:#111827;">${plan.meta.titleTr}:</strong>
+            <span style="color:#4b5563;font-family:monospace;font-size:11px;">${plan.targetScopes.join(", ")}</span>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            ${nextBtn}
+            <button class="secondary" style="padding:4px 10px;font-size:11.5px;" onclick="AppAuth.openPreEntraScopeModal('inspect')">📋 Tüm Yetki Detayları</button>
           </div>
         `;
       },
