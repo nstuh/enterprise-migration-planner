@@ -760,7 +760,6 @@
               <option value="core_least_privilege">Seviye 2: Kullanıcı, Grup/Teams Üyeleri &amp; Kullanım (8 Salt-Okunur Yetki)</option>
               <option value="standard_workloads">Seviye 3: SharePoint, Teams Kanalları &amp; SSO (13 Salt-Okunur Yetki)</option>
               <option value="full_discovery" selected>Seviye 4: Tam Kapsamlı Kurumsal Keşif (18 Salt-Okunur Yetki — %100 Read-Only)</option>
-              <option value="permission_lifecycle">Seviye 5 (Üst Seviye / Step-Up): Otomatik API Yetki Kaldırma (Revoke)</option>
             </select>
             <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:4px;">
               <input type="checkbox" id="adminConsentChk"> Admin Consent İste
@@ -953,7 +952,6 @@
           <option value="core_least_privilege">Seviye 2: Kullanıcı, Grup/Teams Üyeleri &amp; Kullanım Raporları (8 Salt-Okunur Yetki)</option>
           <option value="standard_workloads">Seviye 3: SharePoint Siteleri, Teams Kanalları &amp; SSO (13 Salt-Okunur Yetki)</option>
           <option value="full_discovery">Seviye 4: Tam Kapsamlı Kurumsal Keşif (18 Salt-Okunur Yetki — %100 Read-Only)</option>
-          <option value="permission_lifecycle">Seviye 5 (Üst Seviye / Step-Up): Otomatik API Yetki Kaldırma (Revoke)</option>
         </select>
         <div id="modalScopeTierSummary" style="margin-top:8px;font-size:12.5px;"></div>
       </div>
@@ -1160,8 +1158,7 @@
       "minimal_bootstrap",
       "core_least_privilege",
       "standard_workloads",
-      "full_discovery",
-      "permission_lifecycle"
+      "full_discovery"
     ];
 
     const EXECUTION_STYLE_METADATA = {
@@ -3526,7 +3523,7 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:16px;">
             <div style="background:var(--card-alt);border:1px solid var(--border);border-left:4px solid #059669;border-radius:8px;padding:12px 14px;">
               <div style="font-size:12.5px;font-weight:700;color:#047857;">🔒 1. %100 Salt-Okunur (Zero-Write) Keşif</div>
-              <div style="font-size:12px;color:#374151;margin-top:4px;line-height:1.45;">Seviye 1–4 profillerinin tamamı yalnızca <code>*.Read.*</code> yetkisi talep eder; tenant üzerinde hiçbir kullanıcı, grup veya posta kutusu verisini değiştiremez.</div>
+              <div style="font-size:12px;color:#374151;margin-top:4px;line-height:1.45;">Tüm keşif seviyeleri (Seviye 1–4) yalnızca <code>*.Read.*</code> yetkisi talep eder; tenant üzerinde hiçbir kullanıcı, grup veya posta kutusu verisini değiştiremez.</div>
             </div>
             <div style="background:var(--card-alt);border:1px solid var(--border);border-left:4px solid #1a73e8;border-radius:8px;padding:12px 14px;">
               <div style="font-size:12.5px;font-weight:700;color:#1a73e8;">⬆️ 2. Kademeli Yetki &amp; Step-Up Şeffaflığı</div>

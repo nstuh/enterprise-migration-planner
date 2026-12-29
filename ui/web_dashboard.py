@@ -170,7 +170,6 @@ INDEX_HTML = """<!DOCTYPE html>
           <option value="core_least_privilege">Level 2: Users, Groups/Teams Members &amp; Usage Read-Only (8 Scopes)</option>
           <option value="standard_workloads">Level 3: Workloads, SharePoint, Teams &amp; SSO Read-Only (13 Scopes)</option>
           <option value="full_discovery" selected>Level 4: Full Enterprise Read-Only Discovery (18 Scopes — 100% Read-Only)</option>
-          <option value="permission_lifecycle">Level 5 (Step-Up): Automated API Grant Revocation</option>
         </select>
       </label>
       <label style="font-size:13px;"><input type="checkbox" id="consentChk"> Prompt Admin Consent</label>

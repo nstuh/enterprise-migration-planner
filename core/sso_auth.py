@@ -186,13 +186,12 @@ SCOPE_CATALOG: Dict[str, Dict[str, str]] = {
     },
 }
 
-# Ordered Execution Styles (from Level 1 Minimal Read-Only to Level 4 Full Read-Only, plus Level 5 Step-Up Revocation)
+# Ordered Discovery Execution Styles (strictly 100% Read-Only Levels 1 to 4)
 EXECUTION_STYLE_ORDER: List[str] = [
     "minimal_bootstrap",
     "core_least_privilege",
     "standard_workloads",
     "full_discovery",
-    "permission_lifecycle",
 ]
 
 # Scope Profiles for Delegated Admin Sign-In — Discovery profiles are 100% Read-Only (.Read.)
