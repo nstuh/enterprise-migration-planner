@@ -565,7 +565,6 @@
       <span style="background:#334155;color:#38bdf8;padding:2px 8px;border-radius:6px;font-weight:700;font-family:monospace;font-size:11px;">🛠️ DEBUG &amp; DEMO MODU</span>
       <span style="color:#cbd5e1;">Test, önizleme ve geliştirici araçları:</span>
       <button class="secondary" style="padding:4px 10px;font-size:11.5px;background:#0f172a;color:#38bdf8;border-color:#38bdf8;" onclick="DiscoveryApp.loadDemoTenant()">🧪 Demo Tenant Yükle (Contoso 250 Kullanıcı)</button>
-      <button class="secondary" style="padding:4px 10px;font-size:11.5px;background:#0f172a;color:#e2e8f0;border-color:#475569;" onclick="UI.openTokenModal()">🔑 Manuel Token Yapıştır / SPA Kurulumu</button>
       <button class="secondary" style="padding:4px 10px;font-size:11.5px;background:#0f172a;color:#e2e8f0;border-color:#475569;" onclick="Exporters.downloadSnapshotJSON()">📥 Ham JSON Snapshot İndir</button>
       <button class="secondary" style="padding:4px 10px;font-size:11.5px;background:#0f172a;color:#fca5a5;border-color:#ef4444;" onclick="UI.executeScreenAndMemoryWipe()">🧹 Bellek &amp; Ekranı Sıfırla</button>
     </div>
@@ -792,6 +791,7 @@
             <button onclick="AppAuth.openPreEntraScopeModal('popup')">1. Microsoft ile Giriş (Popup)</button>
             <button class="secondary" onclick="AppAuth.openPreEntraScopeModal('redirect')">Giriş (Redirect)</button>
             <button class="secondary" onclick="AppAuth.openPreEntraScopeModal('inspect')" title="Entra'ya göndermeden önce alınacak yetkileri ve üst seviye ek yetkileri incele">🔍 Yetkiler &amp; Step-Up</button>
+            <button class="secondary" onclick="UI.openTokenModal()">Token Yapıştır / Kurulum</button>
             <button class="green" id="runScanBtn" onclick="DiscoveryApp.runLiveDiscovery()">2. Otomatik Keşfi Başlat</button>
           </div>
         </div>
