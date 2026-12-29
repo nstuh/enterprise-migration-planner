@@ -774,9 +774,6 @@
             <button class="secondary" onclick="DiscoveryApp.loadDemoTenant()">Demo Tenant Yükle</button>
             <button class="red" id="revokeBtn" onclick="UI.switchTab('tab-security')" style="display:none;">Yetkileri Kaldır (Revoke)</button>
           </div>
-
-          <!-- LIVE PRE-ENTRA SCOPE & STEP-UP PREVIEW BAR -->
-          <div id="scopePreviewBanner" style="margin-top:12px;padding:11px 14px;background:var(--card-alt);border:1px solid var(--border);border-radius:8px;font-size:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"></div>
         </div>
 
         <!-- PROGRESS BAR -->
@@ -1171,37 +1168,42 @@
       minimal_bootstrap: {
         level: 1,
         title: "Level 1: Basic Directory & Users Read-Only (4 Scopes)",
-        titleTr: "Seviye 1: Temel Dizin, Domain ve Kullanıcı Okuma (4 Salt-Okunur Yetki)",
+        titleTr: "Seviye 1: Temel Dizin, Domain ve Kullanıcı Okuma",
+        cardTitleTr: "Temel Dizin, Domain ve Kullanıcı Okuma",
         readOnly: true,
-        summary: "Reads tenant organization profile, verified domains, license SKUs, and user directory list."
+        summary: "Tenant organizasyon profilini, doğrulanmış domainleri, lisans SKU'larını ve kullanıcı listesini okur."
       },
       core_least_privilege: {
         level: 2,
         title: "Level 2: Users, Groups/Teams Members & Usage Reports Read-Only (8 Scopes)",
-        titleTr: "Seviye 2: Kullanıcılar, Grup/Teams Üyeleri ve Kullanım Raporları (8 Salt-Okunur Yetki)",
+        titleTr: "Seviye 2: Kullanıcılar, Grup/Teams Üyeleri ve Kullanım Raporları",
+        cardTitleTr: "Kullanıcılar, Grup/Teams Üyeleri ve Kullanım Raporları",
         readOnly: true,
-        summary: "Adds Groups, Teams, Group Members/Owners, Meeting Rooms, and Mailbox/OneDrive/SharePoint/Teams Usage Reports."
+        summary: "Gruplar, Teams, grup üye/sahip listeleri, toplantı odaları ve Mailbox/OneDrive/SharePoint/Teams kullanım raporlarını ekler."
       },
       standard_workloads: {
         level: 3,
         title: "Level 3: Extended Workloads, SharePoint, Teams Channels & SSO Apps Read-Only (13 Scopes)",
-        titleTr: "Seviye 3: SharePoint Siteleri, Teams Kanalları ve SAML/OIDC Uygulamalar (13 Salt-Okunur Yetki)",
+        titleTr: "Seviye 3: SharePoint Siteleri, Teams Kanalları ve SAML/OIDC Uygulamalar",
+        cardTitleTr: "SharePoint Siteleri, Teams Kanalları ve SAML/OIDC Uygulamalar",
         readOnly: true,
-        summary: "Adds live SharePoint site quotas, Teams channels/installed bots, and SAML/OIDC Enterprise Applications."
+        summary: "Canlı SharePoint site kotalarını, Teams kanallarını/kurulu botları ve SAML/OIDC Kurumsal Uygulamaları ekler."
       },
       full_discovery: {
         level: 4,
         title: "Level 4: Full Enterprise & Security Read-Only Discovery (18 Scopes — 100% Read-Only)",
-        titleTr: "Seviye 4: Tam Kapsamlı Kurumsal ve Güvenlik Keşfi (18 Salt-Okunur Yetki — %100 Read-Only)",
+        titleTr: "Seviye 4: Tam Kapsamlı Kurumsal ve Güvenlik Keşfi",
+        cardTitleTr: "Tam Kapsamlı Kurumsal ve Güvenlik Keşfi",
         readOnly: true,
-        summary: "Complete 73-question discovery adding Conditional Access policies, MFA registration telemetry, Admin Roles, and Intune MDM."
+        summary: "Koşullu Erişim (Conditional Access), MFA kayıt durumu, yönetici rolleri ve Intune MDM dahil 73 soruluk tam keşif."
       },
       permission_lifecycle: {
         level: 5,
         title: "Level 5 (Step-Up): Automated API Grant Revocation (Includes ReadWrite Grant Deletion)",
         titleTr: "Seviye 5 (Üst Seviye / Step-Up): API Üzerinden Otomatik Yetki Kaldırma (Revoke)",
+        cardTitleTr: "API Üzerinden Otomatik Yetki Kaldırma (Revoke)",
         readOnly: false,
-        summary: "Step-up mode used ONLY when revoking OAuth2 permission grants programmatically via Graph API DELETE."
+        summary: "Yalnızca keşif tamamlandıktan sonra OAuth2 izinlerini Graph API DELETE ile otomatik kaldırmak için kullanılır."
       }
     };
 
@@ -3442,39 +3444,23 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
         return `Seviye ${suffixes[level] || `${level}'i`}`;
       },
       renderScopePreviewBanner() {
-        const el = document.getElementById("scopePreviewBanner");
-        if (!el) return;
         const profile = (document.getElementById("scopeSelect") && document.getElementById("scopeSelect").value) || "full_discovery";
-        const plan = AppAuth.computeScopeTierPlan(profile);
-        const roBadge = plan.meta.readOnly
-          ? `<span style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;padding:2px 8px;border-radius:12px;font-weight:700;font-size:11px;">✓ %100 SALT-OKUNUR / READ-ONLY (${plan.targetScopes.length} Yetki)</span>`
-          : `<span style="background:#fffbeb;color:#b45309;border:1px solid #fcd34d;padding:2px 8px;border-radius:12px;font-weight:700;font-size:11px;">⚠️ STEP-UP YETKİ KALDIRMA MODU (${plan.targetScopes.length} Yetki)</span>`;
-        const nextBtn = plan.nextTier
-          ? `<button class="secondary" style="padding:4px 10px;font-size:11.5px;" onclick="AppAuth.stepUpToNextTier('${plan.nextTier.profileKey}')">⬆️ ${this.seviyeDative(plan.nextTier.meta.level)} Yükselt (+${plan.nextTier.deltaScopes.length} Ek Yetki)</button>`
-          : "";
-        el.innerHTML = `
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            ${roBadge}
-            <strong style="color:#111827;">${plan.meta.titleTr}:</strong>
-            <span style="color:#4b5563;font-family:monospace;font-size:11px;">${plan.targetScopes.join(", ")}</span>
-          </div>
-          <div style="display:flex;gap:6px;align-items:center;">
-            ${nextBtn}
-            <button class="secondary" style="padding:4px 10px;font-size:11.5px;" onclick="AppAuth.openPreEntraScopeModal('inspect')">📋 Tüm Yetki Detayları</button>
-          </div>
-        `;
         this.renderConnectPageInsights(profile);
       },
       selectScopeTierOnConnectPage(profileKey) {
         const sel = document.getElementById("scopeSelect");
         if (sel) sel.value = profileKey;
-        this.renderScopePreviewBanner();
+        this.renderConnectPageInsights(profileKey);
       },
       renderConnectPageInsights(profileKey) {
         const box = document.getElementById("connectPagePermissionInsights");
         if (!box) return;
         const plan = AppAuth.computeScopeTierPlan(profileKey || "full_discovery");
         const grantedSet = new Set(plan.alreadyGranted);
+
+        const roBadge = plan.meta.readOnly
+          ? `<span style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;padding:3px 9px;border-radius:12px;font-weight:700;font-size:11.5px;">✓ %100 SALT-OKUNUR / READ-ONLY (${plan.targetScopes.length} Yetki)</span>`
+          : `<span style="background:#fffbeb;color:#b45309;border:1px solid #fcd34d;padding:3px 9px;border-radius:12px;font-weight:700;font-size:11.5px;">⚠️ STEP-UP YETKİ KALDIRMA MODU (${plan.targetScopes.length} Yetki)</span>`;
 
         const tierCardsHtml = EXECUTION_STYLE_ORDER.map((k, idx) => {
           const p = AppAuth.computeScopeTierPlan(k);
@@ -3489,7 +3475,7 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
                 <span style="font-size:11.5px;font-weight:800;color:${isSelected ? '#047857' : '#374151'};">SEVİYE ${p.meta.level} ${isSelected ? '✓ (SEÇİLİ)' : ''}</span>
                 <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px;background:${p.meta.readOnly ? '#d1fae5' : '#fef3c7'};color:${p.meta.readOnly ? '#065f46' : '#92400e'};">${p.targetScopes.length} Yetki</span>
               </div>
-              <div style="font-size:12.5px;font-weight:700;color:#111827;margin-bottom:4px;">${p.meta.titleTr.split('(')[0].replace(/^Seviye \d+:\s*/, '')}</div>
+              <div style="font-size:12.5px;font-weight:700;color:#111827;margin-bottom:4px;">${p.meta.cardTitleTr || p.meta.titleTr}</div>
               <div style="font-size:11.5px;color:var(--muted);line-height:1.4;margin-bottom:6px;">${p.meta.summary}</div>
               <div style="font-size:11px;font-family:monospace;color:${isSelected ? '#065f46' : '#1a73e8'};font-weight:600;">
                 ${idx === 0 ? `Temel: ${addedFromPrev.join(', ')}` : `+${addedFromPrev.length} Ek Yetki: ${addedFromPrev.slice(0, 3).join(', ')}${addedFromPrev.length > 3 ? '...' : ''}`}
@@ -3562,10 +3548,11 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
 
           ${nextStepBanner}
 
-          <!-- DETAILED PERMISSION TABLE FOR SELECTED LEVEL -->
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
-            <div style="font-size:13.5px;font-weight:700;color:#111827;">
-              📋 İlk Çalıştırma Öncesi Yetki Analizi — ${plan.meta.titleTr}
+          <!-- CONSOLIDATED PERMISSION HEADER + DETAILED TABLE FOR SELECTED LEVEL -->
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;background:var(--card-alt);border:1px solid var(--border);border-radius:8px;padding:10px 14px;">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span style="font-size:13.5px;font-weight:700;color:#111827;">📋 ${plan.meta.titleTr}</span>
+              ${roBadge}
             </div>
             <button class="green" style="padding:7px 14px;font-size:12.5px;" onclick="AppAuth.openPreEntraScopeModal('popup')">✅ Bu ${plan.targetScopes.length} Yetkiyi Onayla &amp; Microsoft Entra'ya Bağlan</button>
           </div>
