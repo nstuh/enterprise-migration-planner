@@ -555,10 +555,6 @@
       <div id="authStatusBadge" class="badge-pill">Bağlı Değil (Demo Modu)</div>
       <button class="secondary" style="padding:5px 11px;font-size:11.5px;border-color:#fca5a5;color:#b91c1c;background:#fef2f2;border-radius:16px;" onclick="UI.switchTab('tab-security')" title="Yetkileri Kaldırma (Revoke) ve Veri Silme Sayfasına Git">🛡️ Yetki Kaldır &amp; Veri Sil</button>
       <button class="header-icon-btn" title="Alınacak Yetkileri ve Step-Up Seviyelerini İncele" onclick="AppAuth.openPreEntraScopeModal('inspect')">🔔</button>
-      <div class="user-avatar-circle" id="headerAvatarBadge" title="Aktif Oturum / Danışman Profili" onclick="UI.switchTab('tab-security')">
-        <span id="headerAvatarInit">E</span>
-        <span class="status-dot"></span>
-      </div>
     </div>
   </header>
 
@@ -569,15 +565,6 @@
         <span class="nav-ico">🏠</span>
         <span>Anasayfa</span>
       </button>
-
-      <!-- USER / CONSULTANT PROFILE CARD -->
-      <div class="sidebar-profile-card">
-        <div class="p-avatar" id="sidebarAvatarInit">E</div>
-        <div class="p-info">
-          <div class="p-name" id="sidebarProfileName">Enes Taşdemir</div>
-          <div class="p-role" id="sidebarProfileRole">Cloud Engineer, Google Workspace</div>
-        </div>
-      </div>
 
       <div class="sidebar-section-lbl">Keşif &amp; Göç Modülleri</div>
       <button class="sidebar-nav-btn green-step" id="btn-tab-connect" onclick="UI.switchTab('tab-connect')">
@@ -1551,15 +1538,6 @@
         const badge = document.getElementById("authStatusBadge");
         badge.className = "badge-pill connected";
         badge.textContent = `Bağlı: ${APP_STATE.sessionInfo.upn} (${APP_STATE.sessionInfo.tenantId.slice(0, 8)}...)`;
-        const initChar = String(APP_STATE.sessionInfo.name || APP_STATE.sessionInfo.upn || "E").trim().charAt(0).toUpperCase() || "E";
-        const hInit = document.getElementById("headerAvatarInit");
-        if (hInit) hInit.textContent = initChar;
-        const sInit = document.getElementById("sidebarAvatarInit");
-        if (sInit) sInit.textContent = initChar;
-        const sName = document.getElementById("sidebarProfileName");
-        if (sName) sName.textContent = APP_STATE.sessionInfo.name || APP_STATE.sessionInfo.upn;
-        const sRole = document.getElementById("sidebarProfileRole");
-        if (sRole) sRole.textContent = APP_STATE.sessionInfo.upn;
         UI.renderScopePreviewBanner();
       },
       applyManualToken() {
