@@ -188,6 +188,22 @@
       color: var(--brand-red);
       font-weight: 700;
     }
+    .sidebar-nav-btn.green-step {
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+      font-weight: 700;
+    }
+    .sidebar-nav-btn.green-step:hover {
+      background: #d1fae5;
+      color: #065f46;
+    }
+    .sidebar-nav-btn.green-step.active {
+      background: #059669;
+      color: #ffffff;
+      border-color: #047857;
+      box-shadow: 0 2px 6px rgba(5, 150, 105, 0.25);
+    }
     .sidebar-nav-btn .nav-ico {
       width: 20px;
       text-align: center;
@@ -563,9 +579,9 @@
       </div>
 
       <div class="sidebar-section-lbl">Keşif &amp; Göç Modülleri</div>
-      <button class="sidebar-nav-btn" id="btn-tab-connect" onclick="UI.switchTab('tab-connect')">
-        <span class="nav-ico">🔌</span>
-        <span>M365 Bağlantı &amp; Keşif Başlat</span>
+      <button class="sidebar-nav-btn green-step" id="btn-tab-connect" onclick="UI.switchTab('tab-connect')">
+        <span class="nav-ico">▶</span>
+        <span>1. M365 Bağlantı &amp; Keşif</span>
       </button>
       <button class="sidebar-nav-btn" id="btn-tab-checklist" onclick="UI.switchTab('tab-checklist')">
         <span class="nav-ico">📋</span>
@@ -764,11 +780,14 @@
         </div>
 
         <!-- PROGRESS BAR -->
-        <div class="progress-bar-wrap" style="margin-bottom:0;background:var(--card-alt);">
+        <div class="progress-bar-wrap" style="margin-bottom:18px;background:var(--card-alt);">
           <div style="font-size:12.5px;min-width:420px;font-weight:500;" id="progressText">Hazır. Başlamak için "Microsoft ile Giriş" veya "Demo Tenant Yükle" butonuna tıklayın.</div>
           <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
           <div style="font-size:12px;color:var(--muted);min-width:45px;text-align:right;font-weight:700;" id="progressPct">0%</div>
         </div>
+
+        <!-- PRE-RUN PERMISSION INSIGHTS, TIER COMPARISON & ENDPOINT TRANSPARENCY -->
+        <div id="connectPagePermissionInsights"></div>
       </div>
 
       <!-- TAB 1: CHECKLIST -->
@@ -3434,6 +3453,128 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
           <div style="display:flex;gap:6px;align-items:center;">
             ${nextBtn}
             <button class="secondary" style="padding:4px 10px;font-size:11.5px;" onclick="AppAuth.openPreEntraScopeModal('inspect')">📋 Tüm Yetki Detayları</button>
+          </div>
+        `;
+        this.renderConnectPageInsights(profile);
+      },
+      selectScopeTierOnConnectPage(profileKey) {
+        const sel = document.getElementById("scopeSelect");
+        if (sel) sel.value = profileKey;
+        this.renderScopePreviewBanner();
+      },
+      renderConnectPageInsights(profileKey) {
+        const box = document.getElementById("connectPagePermissionInsights");
+        if (!box) return;
+        const plan = AppAuth.computeScopeTierPlan(profileKey || "full_discovery");
+        const grantedSet = new Set(plan.alreadyGranted);
+
+        const tierCardsHtml = EXECUTION_STYLE_ORDER.map((k, idx) => {
+          const p = AppAuth.computeScopeTierPlan(k);
+          const isSelected = k === plan.profileKey;
+          const borderCol = isSelected ? (p.meta.readOnly ? "#059669" : "#d97706") : "var(--border)";
+          const bgCol = isSelected ? (p.meta.readOnly ? "#ecfdf5" : "#fffbeb") : "#ffffff";
+          const prevScopes = idx > 0 ? new Set(AppAuth.computeScopeTierPlan(EXECUTION_STYLE_ORDER[idx - 1]).targetScopes) : new Set();
+          const addedFromPrev = idx > 0 ? p.targetScopes.filter(s => !prevScopes.has(s)) : p.targetScopes;
+          return `
+            <div onclick="UI.selectScopeTierOnConnectPage('${k}')" style="background:${bgCol};border:2px solid ${borderCol};border-radius:10px;padding:12px 14px;cursor:pointer;transition:0.15s;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <span style="font-size:11.5px;font-weight:800;color:${isSelected ? '#047857' : '#374151'};">SEVİYE ${p.meta.level} ${isSelected ? '✓ (SEÇİLİ)' : ''}</span>
+                <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px;background:${p.meta.readOnly ? '#d1fae5' : '#fef3c7'};color:${p.meta.readOnly ? '#065f46' : '#92400e'};">${p.targetScopes.length} Yetki</span>
+              </div>
+              <div style="font-size:12.5px;font-weight:700;color:#111827;margin-bottom:4px;">${p.meta.titleTr.split('(')[0].replace(/^Seviye \d+:\s*/, '')}</div>
+              <div style="font-size:11.5px;color:var(--muted);line-height:1.4;margin-bottom:6px;">${p.meta.summary}</div>
+              <div style="font-size:11px;font-family:monospace;color:${isSelected ? '#065f46' : '#1a73e8'};font-weight:600;">
+                ${idx === 0 ? `Temel: ${addedFromPrev.join(', ')}` : `+${addedFromPrev.length} Ek Yetki: ${addedFromPrev.slice(0, 3).join(', ')}${addedFromPrev.length > 3 ? '...' : ''}`}
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        const nextStepBanner = plan.nextTier
+          ? `
+            <div style="background:#eff6ff;border:1px solid #93c5fd;border-radius:10px;padding:12px 16px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+              <div>
+                <div style="font-size:13px;font-weight:700;color:#1e40af;">⬆️ Bir Üst Seviyede Çalıştırmak İsterseniz (${plan.nextTier.meta.titleTr}):</div>
+                <div style="font-size:12px;color:#1e3a8a;margin-top:3px;">
+                  Mevcut seçiminize ek olarak yalnızca şu <strong>+${plan.nextTier.deltaScopes.length} ek yetki (Delta Scopes)</strong> istenecektir:
+                  <code style="background:#dbeafe;padding:2px 6px;border-radius:4px;font-weight:700;">${plan.nextTier.deltaScopes.join(", ")}</code>
+                </div>
+              </div>
+              <button class="purple" onclick="UI.selectScopeTierOnConnectPage('${plan.nextTier.profileKey}')">Seviye ${plan.nextTier.meta.level}'i Seç (+${plan.nextTier.deltaScopes.length} Ek Yetki)</button>
+            </div>`
+          : "";
+
+        const rowsHtml = plan.targetDetails.map((d, i) => {
+          const isGranted = grantedSet.has(d.scope);
+          const statusHtml = isGranted
+            ? `<span style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;padding:2px 8px;border-radius:10px;font-weight:700;font-size:11px;">✓ Mevcut Oturumda Onaylı</span>`
+            : `<span style="background:#eff6ff;color:#1a73e8;border:1px solid #bfdbfe;padding:2px 8px;border-radius:10px;font-weight:700;font-size:11px;">+ İlk Çalıştırmada Alınacak</span>`;
+          const roHtml = d.access === "Read-Only"
+            ? `<span style="color:#047857;font-weight:700;">✓ Salt-Okunur (Read-Only)</span>`
+            : `<span style="color:#b45309;font-weight:700;">⚠️ Step-Up (Revoke)</span>`;
+          return `
+            <tr>
+              <td style="font-weight:700;color:var(--muted);">${i + 1}</td>
+              <td style="font-family:monospace;font-weight:700;color:#111827;">${d.scope}</td>
+              <td>${roHtml}</td>
+              <td><span style="font-weight:600;color:#374151;">${d.category || "Microsoft Graph"}</span></td>
+              <td>${statusHtml}</td>
+              <td>
+                <div style="font-weight:600;color:#111827;">${d.purposeTr || d.purpose}</div>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">EN: ${d.purpose}</div>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        box.innerHTML = `
+          <!-- 3-COLUMN SECURITY & PERMISSION INSIGHTS -->
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:16px;">
+            <div style="background:var(--card-alt);border:1px solid var(--border);border-left:4px solid #059669;border-radius:8px;padding:12px 14px;">
+              <div style="font-size:12.5px;font-weight:700;color:#047857;">🔒 1. %100 Salt-Okunur (Zero-Write) Keşif</div>
+              <div style="font-size:12px;color:#374151;margin-top:4px;line-height:1.45;">Seviye 1–4 profillerinin tamamı yalnızca <code>*.Read.*</code> yetkisi talep eder; tenant üzerinde hiçbir kullanıcı, grup veya posta kutusu verisini değiştiremez.</div>
+            </div>
+            <div style="background:var(--card-alt);border:1px solid var(--border);border-left:4px solid #1a73e8;border-radius:8px;padding:12px 14px;">
+              <div style="font-size:12.5px;font-weight:700;color:#1a73e8;">⬆️ 2. Kademeli Yetki &amp; Step-Up Şeffaflığı</div>
+              <div style="font-size:12px;color:#374151;margin-top:4px;line-height:1.45;">Microsoft Entra'ya gönderilmeden önce seçilen seviyenin tüm yetkileri ve bir üst seviye için gereken ek yetkiler aşağıda şeffafça listelenir.</div>
+            </div>
+            <div style="background:var(--card-alt);border:1px solid var(--border);border-left:4px solid var(--brand-red);border-radius:8px;padding:12px 14px;">
+              <div style="font-size:12.5px;font-weight:700;color:var(--brand-red);">🧹 3. Yetki Kaldırma (Revoke) &amp; Veri Silme</div>
+              <div style="font-size:12px;color:#374151;margin-top:4px;line-height:1.45;">Keşif tamamlandığında tek tıkla OAuth2 izinlerini kaldırabilir, CISO sertifikası alabilir ve ekrandaki verileri onayınızla silebilirsiniz.</div>
+            </div>
+          </div>
+
+          <!-- 5-TIER INTERACTIVE SELECTOR CARDS -->
+          <div style="margin-bottom:14px;">
+            <div style="font-size:13px;font-weight:700;color:#111827;margin-bottom:8px;">Çalıştırma Stilleri ve Seviye Karşılaştırması (Seviye Seçmek İçin Tıklayın):</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:10px;">
+              ${tierCardsHtml}
+            </div>
+          </div>
+
+          ${nextStepBanner}
+
+          <!-- DETAILED PERMISSION TABLE FOR SELECTED LEVEL -->
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+            <div style="font-size:13.5px;font-weight:700;color:#111827;">
+              📋 İlk Çalıştırma Öncesi Yetki Analizi — ${plan.meta.titleTr}
+            </div>
+            <button class="green" style="padding:7px 14px;font-size:12.5px;" onclick="AppAuth.openPreEntraScopeModal('popup')">✅ Bu ${plan.targetScopes.length} Yetkiyi Onayla &amp; Microsoft Entra'ya Bağlan</button>
+          </div>
+          <div class="table-scroll" style="max-height:420px;">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:4%;">#</th>
+                  <th style="width:22%;">Microsoft Graph Yetkisi (Scope)</th>
+                  <th style="width:15%;">Erişim Garantisi</th>
+                  <th style="width:15%;">İş Yükü / Kategori</th>
+                  <th style="width:16%;">Durum</th>
+                  <th style="width:28%;">Neden Alınıyor &amp; Hangi Veriyi Okur? (TR / EN)</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
           </div>
         `;
       },
