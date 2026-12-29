@@ -1,175 +1,792 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Enterprise Tenant Discovery &amp; Google Workspace Migration Planner</title>
+  <title>GLOBAL IT — Kurumsal M365 Keşif &amp; Google Workspace Göç Planlayıcı</title>
   <style>
     :root {
-      --bg: #0f172a; --card: #1e293b; --card-alt: #0b1120; --border: #334155;
-      --text: #f8fafc; --muted: #94a3b8; --primary: #2563eb; --primary-hover: #1d4ed8;
-      --green: #10b981; --amber: #f59e0b; --red: #ef4444; --purple: #7c3aed; --teal: #0d9488;
+      --bg: #f4f5f7;
+      --card: #ffffff;
+      --card-alt: #f8f9fb;
+      --border: #e5e7eb;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --brand-red: #d32f2f;
+      --brand-red-hover: #b71c1c;
+      --brand-red-soft: #fdecec;
+      --brand-charcoal: #5f6368;
+      --primary: #d32f2f;
+      --primary-hover: #b71c1c;
+      --blue: #1a73e8;
+      --green: #1e8e3e;
+      --amber: #d97706;
+      --red: #dc2626;
+      --purple: #6d28d9;
+      --teal: #0d9488;
     }
     * { box-sizing: border-box; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg); color: var(--text); margin: 0; padding: 18px 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
     }
+
+    /* GLOBAL IT TOP HEADER BAR */
+    .portal-header {
+      height: 62px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 22px;
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+    .brand-logo-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand-logo {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      user-select: none;
+      cursor: pointer;
+    }
+    .brand-logo .gl { color: var(--brand-charcoal); }
+    .brand-logo .it { color: var(--brand-red); }
+    .brand-divider {
+      width: 1px;
+      height: 22px;
+      background: var(--border);
+    }
+    .brand-subtitle {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .portal-search {
+      position: relative;
+      width: 320px;
+    }
+    .portal-search input {
+      width: 100%;
+      background: #f8f9fa;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px 8px 34px;
+      font-size: 13px;
+      color: var(--text);
+    }
+    .portal-search input:focus {
+      outline: none;
+      border-color: var(--brand-red);
+      background: #ffffff;
+    }
+    .portal-search .s-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #9ca3af;
+      font-size: 13px;
+      pointer-events: none;
+    }
+    .header-icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--brand-charcoal);
+      font-size: 17px;
+      padding: 6px;
+      cursor: pointer;
+      border-radius: 50%;
+    }
+    .header-icon-btn:hover { background: #f3f4f6; }
+    .user-avatar-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      color: var(--blue);
+      font-weight: 800;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+    }
+    .user-avatar-circle .status-dot {
+      position: absolute;
+      top: -1px;
+      right: -1px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--brand-red);
+      border: 2px solid #ffffff;
+    }
+
+    /* PORTAL BODY: SIDEBAR + MAIN CANVAS */
+    .portal-body {
+      display: flex;
+      flex: 1;
+      min-height: calc(100vh - 62px);
+    }
+    .portal-sidebar {
+      width: 256px;
+      background: #ffffff;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 14px 12px;
+      flex-shrink: 0;
+    }
+    .sidebar-nav-btn {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: #374151;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      margin-bottom: 4px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .sidebar-nav-btn:hover {
+      background: #f9fafb;
+      color: var(--brand-red);
+    }
+    .sidebar-nav-btn.active {
+      background: var(--brand-red-soft);
+      color: var(--brand-red);
+      font-weight: 700;
+    }
+    .sidebar-nav-btn .nav-ico {
+      width: 20px;
+      text-align: center;
+      font-size: 14px;
+    }
+    .sidebar-profile-card {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 6px 0 12px 0;
+    }
+    .sidebar-profile-card .p-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      color: var(--blue);
+      font-weight: 800;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .sidebar-profile-card .p-info {
+      overflow: hidden;
+    }
+    .sidebar-profile-card .p-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #111827;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sidebar-profile-card .p-role {
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sidebar-section-lbl {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #9ca3af;
+      margin: 12px 8px 6px 8px;
+    }
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: #9ca3af;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-left: 6px;
+      padding-right: 6px;
+    }
+
+    /* MAIN CONTENT AREA */
+    .portal-main {
+      flex: 1;
+      padding: 20px 24px;
+      overflow-x: hidden;
+    }
+
     .topbar {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 12px; padding: 16px 20px; margin-bottom: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
     }
-    .topbar-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
-    .topbar-header h1 { font-size: 19px; margin: 0; display: flex; align-items: center; gap: 10px; }
+    .topbar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .topbar-header h1 {
+      font-size: 16px;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #111827;
+    }
     .badge-pill {
-      padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
-      background: #334155; color: #cbd5e1;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #f3f4f6;
+      color: #4b5563;
+      border: 1px solid #e5e7eb;
     }
-    .badge-pill.connected { background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid #059669; }
+    .badge-pill.connected {
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+    }
     .controls-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     input, select, textarea {
-      background: var(--card-alt); border: 1px solid var(--border); color: var(--text);
-      padding: 8px 11px; border-radius: 7px; font-size: 13px;
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      color: var(--text);
+      padding: 8px 11px;
+      border-radius: 7px;
+      font-size: 13px;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--brand-red);
     }
     button {
-      background: var(--primary); color: white; border: none; padding: 8px 14px;
-      border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.15s;
+      background: var(--brand-red);
+      color: white;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
     }
     button:hover { opacity: 0.92; }
-    button.green { background: var(--green); }
-    button.amber { background: #d97706; }
-    button.purple { background: var(--purple); }
-    button.teal { background: var(--teal); }
-    button.red { background: var(--red); }
-    button.secondary { background: #334155; }
-    .progress-bar-wrap {
-      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
-      padding: 10px 16px; margin-bottom: 14px; display: flex; align-items: center; gap: 14px;
+    button.green { background: var(--green); color: #ffffff; }
+    button.amber { background: #d97706; color: #ffffff; }
+    button.purple { background: var(--purple); color: #ffffff; }
+    button.teal { background: var(--teal); color: #ffffff; }
+    button.red { background: var(--red); color: #ffffff; }
+    button.secondary {
+      background: #f3f4f6;
+      color: #374151;
+      border: 1px solid #d1d5db;
     }
-    .progress-track { flex: 1; height: 9px; background: var(--card-alt); border-radius: 5px; overflow: hidden; }
-    .progress-fill { height: 100%; background: var(--primary); width: 0%; transition: width 0.25s; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-    .tab-btn { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 9px 16px; border-radius: 8px; }
-    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .tab-panel { display: none; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    button.secondary:hover { background: #e5e7eb; }
+
+    .progress-bar-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+    .progress-track { flex: 1; height: 8px; background: #e5e7eb; border-radius: 5px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--brand-red); width: 0%; transition: width 0.25s; }
+
+    .tab-panel {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
     .tab-panel.active { display: block; }
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 16px; }
-    .kpi { background: var(--card-alt); border: 1px solid var(--border); border-radius: 9px; padding: 12px 14px; }
-    .kpi .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-    .kpi .val { font-size: 20px; font-weight: 700; color: #60a5fa; margin-top: 4px; }
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    th { background: var(--card-alt); color: #93c5fd; text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); position: sticky; top: 0; }
-    td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
-    tr:hover td { background: rgba(255,255,255,0.03); }
-    .table-scroll { max-height: 540px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+    #tab-home.tab-panel {
+      background: transparent;
+      border: none;
+      padding: 0;
+      box-shadow: none;
+    }
+
+    /* PORTAL DASHBOARD WIDGETS (ANASAYFA) */
+    .portal-widgets-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1.15fr 1fr;
+      gap: 16px;
+      margin-top: 14px;
+    }
+    @media (max-width: 1180px) {
+      .portal-widgets-grid { grid-template-columns: 1fr; }
+    }
+    .portal-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .portal-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .portal-card-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #374151;
+      margin: 0;
+    }
+    .portal-card-action {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--brand-red);
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .portal-link-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 9px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .portal-link-row:hover { background: #f9fafb; }
+    .portal-red-circle {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--brand-red);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .portal-link-text {
+      font-size: 13px;
+      font-weight: 600;
+      color: #1f2937;
+    }
+    .portal-link-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* WORKSPACE 4-ICON GRID */
+    .workspace-icons-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      text-align: center;
+      padding: 8px 0 4px 0;
+    }
+    .ws-app-tile {
+      padding: 12px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .ws-app-tile:hover { background: #f8f9fa; }
+    .ws-icon-box {
+      width: 44px;
+      height: 44px;
+      margin: 0 auto 8px auto;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 800;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.06);
+    }
+    .ws-app-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #1f2937;
+    }
+    .ws-app-stat {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 15px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    }
+    .kpi .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; }
+    .kpi .val { font-size: 19px; font-weight: 800; color: var(--brand-red); margin-top: 4px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; background: #ffffff; }
+    th {
+      background: #f8f9fa;
+      color: #374151;
+      font-weight: 700;
+      text-align: left;
+      padding: 10px 11px;
+      border-bottom: 2px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    td { padding: 9px 11px; border-bottom: 1px solid var(--border); vertical-align: top; color: #1f2937; }
+    tr:hover td { background: #f9fafb; }
+    .table-scroll { max-height: 560px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; background: #ffffff; }
+
     .modal-backdrop {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
       align-items: center; justify-content: center; z-index: 1000; padding: 20px;
     }
     .modal-backdrop.open { display: flex; }
     .modal-card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      background: #ffffff; border: 1px solid var(--border); border-radius: 12px;
       max-width: 820px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 22px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
     }
     pre.codebox {
-      background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px;
-      padding: 12px; font-size: 12px; color: #cbd5e1; overflow-x: auto; white-space: pre-wrap;
+      background: #f8f9fa; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; font-size: 12px; color: #1e293b; overflow-x: auto; white-space: pre-wrap;
     }
   </style>
 </head>
 <body>
 
-  <!-- TOP AUTH & ACTION BAR -->
-  <div class="topbar">
-    <div class="topbar-header">
-      <h1>
-        <span>Enterprise Tenant Discovery &amp; Google Workspace Migration Planner</span>
-        <span class="badge-pill" style="font-size:11px;background:#1e3a8a;color:#93c5fd;">100% Client-Side Browser Edition</span>
-      </h1>
-      <div id="authStatusBadge" class="badge-pill">Not Signed In</div>
+  <!-- GLOBAL IT TOP PORTAL HEADER -->
+  <header class="portal-header">
+    <div class="brand-logo-wrap">
+      <div class="brand-logo" onclick="UI.switchTab('tab-home')">
+        <span class="gl">GLOBAL</span><span class="it">IT</span>
+      </div>
+      <div class="brand-divider"></div>
+      <div class="brand-subtitle">Google Workspace Migration &amp; M365 Auto-Discovery Portal</div>
     </div>
 
-    <div class="controls-row">
-      <input id="tenantInput" value="organizations" placeholder="Tenant ID or Domain (default: organizations)" style="width:190px;" title="Leave as 'organizations' for automatic multi-tenant Microsoft SSO">
-      <input id="clientIdInput" value="" placeholder="Multi-Tenant SPA Client ID" style="width:270px;" title="Your Multi-Tenant SPA App Registration Client ID">
-      <select id="scopeSelect" title="Permission Scope Profile (Execution Style)" onchange="UI.renderScopePreviewBanner()">
-        <option value="minimal_bootstrap">Level 1: Basic Directory &amp; Users Read-Only (4 Scopes)</option>
-        <option value="core_least_privilege">Level 2: Users, Groups/Teams Members &amp; Usage Read-Only (8 Scopes)</option>
-        <option value="standard_workloads">Level 3: Workloads, SharePoint, Teams &amp; SSO Read-Only (13 Scopes)</option>
-        <option value="full_discovery" selected>Level 4: Full Enterprise Read-Only Discovery (18 Scopes — 100% Read-Only)</option>
-        <option value="permission_lifecycle">Level 5 (Step-Up): Automated API Grant Revocation (ReadWrite Grants)</option>
-      </select>
-      <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:4px;">
-        <input type="checkbox" id="adminConsentChk"> Prompt Admin Consent
-      </label>
-
-      <button onclick="AppAuth.openPreEntraScopeModal('popup')">1. Sign in with Microsoft (Popup)</button>
-      <button class="secondary" onclick="AppAuth.openPreEntraScopeModal('redirect')">Sign in (Redirect)</button>
-      <button class="secondary" onclick="AppAuth.openPreEntraScopeModal('inspect')" title="Inspect exact permissions & step-up delta scopes before sending to Entra">🔍 Scopes &amp; Step-Up</button>
-      <button class="secondary" onclick="UI.openTokenModal()">Paste Token / SPA Setup</button>
-      <button class="green" id="runScanBtn" onclick="DiscoveryApp.runLiveDiscovery()">2. Run Automated Discovery</button>
-      <button class="amber" onclick="DiscoveryApp.loadDemoTenant()">Load Realistic Demo Tenant</button>
-      <button class="red" id="revokeBtn" onclick="UI.switchTab('tab-security')" style="display:none;">Revoke Permissions</button>
+    <div class="header-right">
+      <div class="portal-search">
+        <span class="s-icon">🔍</span>
+        <input id="globalPortalSearch" placeholder="Kullanıcı, grup, kontrol listesi veya domain ara..." oninput="UI.handleGlobalSearch(this.value)">
+      </div>
+      <div id="authStatusBadge" class="badge-pill">Bağlı Değil (Demo Modu)</div>
+      <button class="header-icon-btn" title="Alınacak Yetkileri ve Step-Up Seviyelerini İncele" onclick="AppAuth.openPreEntraScopeModal('inspect')">🔔</button>
+      <div class="user-avatar-circle" id="headerAvatarBadge" title="Aktif Oturum / Danışman Profili" onclick="UI.switchTab('tab-security')">
+        <span id="headerAvatarInit">E</span>
+        <span class="status-dot"></span>
+      </div>
     </div>
+  </header>
 
-    <!-- LIVE PRE-ENTRA SCOPE & STEP-UP PREVIEW BAR -->
-    <div id="scopePreviewBanner" style="margin-top:10px;padding:9px 13px;background:var(--card-alt);border:1px solid var(--border);border-radius:8px;font-size:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"></div>
+  <div class="portal-body">
+    <!-- LEFT SIDEBAR (MATCHING PORTAL.GLOBALIT.COM.TR) -->
+    <aside class="portal-sidebar">
+      <button class="sidebar-nav-btn active" id="btn-tab-home" onclick="UI.switchTab('tab-home')">
+        <span class="nav-ico">🏠</span>
+        <span>Anasayfa</span>
+      </button>
 
-    <div class="controls-row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
-      <span style="font-size:12px;color:var(--muted);font-weight:600;">1-Click Deliverables:</span>
-      <button class="secondary" onclick="Exporters.downloadCustomerCSV()">Customer CSV (4-Col)</button>
-      <button class="purple" onclick="Exporters.downloadConsultantCSV()">Consultant Matrix CSV</button>
-      <button class="secondary" onclick="Exporters.downloadUserUsageCSV()">👥 Users + Usage CSV</button>
-      <button class="secondary" onclick="Exporters.downloadGroupsTeamsCSV()">👪 Groups/Teams + Members CSV</button>
-      <button class="teal" onclick="Exporters.downloadExcelWorkbook()">Multi-Tab Excel (.xls — 6 Sheets)</button>
-      <button onclick="Exporters.downloadExecutiveHTML()">Executive HTML</button>
-      <button class="secondary" onclick="Exporters.downloadSnapshotJSON()">JSON Snapshot</button>
-      <button class="red" style="background:#be123c;" onclick="UI.openDataWipeModal(false)" title="Wipe all tenant data from the screen and browser memory (before or after Revoke)">🧹 Wipe Screen Data</button>
-      <button class="green" id="reportBackTopBtn" style="margin-left:auto;background:linear-gradient(135deg,#059669,#2563eb);box-shadow:0 2px 8px rgba(37,99,235,0.35);" onclick="UI.openReportBackModal()">📤 Report Back (Drive + BigQuery)</button>
-    </div>
-  </div>
+      <!-- USER / CONSULTANT PROFILE CARD -->
+      <div class="sidebar-profile-card">
+        <div class="p-avatar" id="sidebarAvatarInit">E</div>
+        <div class="p-info">
+          <div class="p-name" id="sidebarProfileName">Enes Taşdemir</div>
+          <div class="p-role" id="sidebarProfileRole">Cloud Engineer, Google Workspace</div>
+        </div>
+      </div>
 
-  <!-- PROGRESS BAR -->
-  <div class="progress-bar-wrap">
-    <div style="font-size:12.5px;min-width:420px;" id="progressText">Ready. Click "Sign in with Microsoft" or "Load Realistic Demo Tenant" to begin.</div>
-    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
-    <div style="font-size:12px;color:var(--muted);min-width:45px;text-align:right;" id="progressPct">0%</div>
-  </div>
+      <div class="sidebar-section-lbl">Keşif &amp; Göç Modülleri</div>
+      <button class="sidebar-nav-btn" id="btn-tab-checklist" onclick="UI.switchTab('tab-checklist')">
+        <span class="nav-ico">📋</span>
+        <span>Kurulum Kontrol Listesi</span>
+      </button>
+      <button class="sidebar-nav-btn" id="btn-tab-users" onclick="UI.switchTab('tab-users')">
+        <span class="nav-ico">👥</span>
+        <span>Kullanıcı Yönetimi &amp; Kullanım</span>
+      </button>
+      <button class="sidebar-nav-btn" id="btn-tab-groups" onclick="UI.switchTab('tab-groups')">
+        <span class="nav-ico">👪</span>
+        <span>Gruplar, Teams ve Üyeler</span>
+      </button>
+      <button class="sidebar-nav-btn" id="btn-tab-eta" onclick="UI.switchTab('tab-eta')">
+        <span class="nav-ico">⏱️</span>
+        <span>Göç Planı ve Süreler (ETA)</span>
+      </button>
+      <button class="sidebar-nav-btn" id="btn-tab-risks" onclick="UI.switchTab('tab-risks')">
+        <span class="nav-ico">⚠️</span>
+        <span>Mimari ve Risk Analizi</span>
+      </button>
+      <button class="sidebar-nav-btn" id="btn-tab-dns" onclick="UI.switchTab('tab-dns')">
+        <span class="nav-ico">🌐</span>
+        <span>DNS &amp; Mailflow Topolojisi</span>
+      </button>
+      <button class="sidebar-nav-btn" id="btn-tab-security" onclick="UI.switchTab('tab-security')">
+        <span class="nav-ico">🛡️</span>
+        <span>Yetki Yönetimi &amp; Veri Silme</span>
+      </button>
 
-  <!-- NAVIGATION TABS -->
-  <div class="tabs">
-    <button class="tab-btn active" id="btn-tab-checklist" onclick="UI.switchTab('tab-checklist')">1. Customer Deployment Checklist (All 22 Sections)</button>
-    <button class="tab-btn" id="btn-tab-users" onclick="UI.switchTab('tab-users')">2. All Users &amp; Usage (Tüm Kullanıcılar + Kullanımları)</button>
-    <button class="tab-btn" id="btn-tab-groups" onclick="UI.switchTab('tab-groups')">3. Groups, Teams &amp; Members (Gruplar, Teams, Üyeleri + Kullanımları)</button>
-    <button class="tab-btn" id="btn-tab-eta" onclick="UI.switchTab('tab-eta')">4. Sizing &amp; Google Water-Filling ETA Waves</button>
-    <button class="tab-btn" id="btn-tab-risks" onclick="UI.switchTab('tab-risks')">5. Architecture &amp; Risk Findings</button>
-    <button class="tab-btn" id="btn-tab-dns" onclick="UI.switchTab('tab-dns')">6. Live DNS, Mailflow &amp; Raw Inventory</button>
-    <button class="tab-btn" id="btn-tab-security" onclick="UI.switchTab('tab-security')">7. Entra App Status, Scopes &amp; Data Wipe</button>
-  </div>
+      <div class="sidebar-section-lbl">Formlar &amp; Raporlama</div>
+      <button class="sidebar-nav-btn" onclick="UI.openReportBackModal()">
+        <span class="nav-ico">📤</span>
+        <span>Drive &amp; BigQuery Gönder</span>
+      </button>
+      <button class="sidebar-nav-btn" onclick="Exporters.downloadExcelWorkbook()">
+        <span class="nav-ico">📊</span>
+        <span>Excel Çalışma Kitabı (.xls)</span>
+      </button>
+      <button class="sidebar-nav-btn" style="color:var(--brand-red);" onclick="UI.openDataWipeModal(false)">
+        <span class="nav-ico">🧹</span>
+        <span>Ekrandaki Verileri Sil</span>
+      </button>
 
-  <!-- TAB 1: CHECKLIST -->
-  <div class="tab-panel active" id="tab-checklist">
-    <div class="kpi-grid" id="kpiGrid"></div>
-    <div style="display:flex;gap:10px;margin-bottom:10px;align-items:center;flex-wrap:wrap;">
-      <input id="checklistSearch" placeholder="Filter 73 checklist questions, answers, or recommendations..." style="width:360px;" oninput="UI.renderChecklist()">
-      <select id="checklistSectionFilter" onchange="UI.renderChecklist()"><option value="ALL">All 22 Sections</option></select>
-      <span style="font-size:12px;color:var(--muted);">Tip: Click any cell in Primary Answer or Detailed Answer to edit inline before exporting.</span>
-    </div>
-    <div class="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th style="width:14%;">Section</th>
-            <th style="width:24%;">Checklist Question</th>
-            <th style="width:12%;">Yes/No / Primary</th>
-            <th style="width:26%;">Discovered Details (Editable)</th>
-            <th style="width:24%;">Google Workspace Recommendation &amp; Source</th>
-          </tr>
-        </thead>
-        <tbody id="checklistBody"></tbody>
-      </table>
-    </div>
-  </div>
+      <div class="sidebar-footer">
+        <span>Powered by <strong style="color:var(--brand-charcoal);">GLOBAL</strong><strong style="color:var(--brand-red);">IT</strong></span>
+        <span>v2.5</span>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT CANVAS -->
+    <main class="portal-main">
+
+      <!-- TOP TENANT CONNECTION & SCOPE BAR -->
+      <div class="topbar">
+        <div class="topbar-header">
+          <h1>
+            <span>Microsoft Entra ID / M365 Tenant Bağlantısı ve Salt-Okunur (Read-Only) Keşif</span>
+          </h1>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button class="secondary" style="padding:5px 10px;font-size:12px;" onclick="UI.openDataWipeModal(false)">🧹 Verileri Ekrandan Sil</button>
+            <button id="reportBackTopBtn" style="padding:6px 12px;font-size:12px;background:var(--brand-red);" onclick="UI.openReportBackModal()">📤 Drive &amp; BigQuery'ye Gönder</button>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <input id="tenantInput" value="organizations" placeholder="Tenant ID veya Domain (varsayılan: organizations)" style="width:175px;" title="Otomatik multi-tenant SSO için 'organizations' bırakın">
+          <input id="clientIdInput" value="" placeholder="Multi-Tenant SPA Client ID" style="width:245px;" title="Multi-Tenant SPA App Registration Client ID">
+          <select id="scopeSelect" title="Çalıştırma Stili ve Alınacak Salt-Okunur Yetki Seviyesi" onchange="UI.renderScopePreviewBanner()">
+            <option value="minimal_bootstrap">Seviye 1: Temel Dizin &amp; Kullanıcı Okuma (4 Salt-Okunur Yetki)</option>
+            <option value="core_least_privilege">Seviye 2: Kullanıcı, Grup/Teams Üyeleri &amp; Kullanım (8 Salt-Okunur Yetki)</option>
+            <option value="standard_workloads">Seviye 3: SharePoint, Teams Kanalları &amp; SSO (13 Salt-Okunur Yetki)</option>
+            <option value="full_discovery" selected>Seviye 4: Tam Kapsamlı Kurumsal Keşif (18 Salt-Okunur Yetki — %100 Read-Only)</option>
+            <option value="permission_lifecycle">Seviye 5 (Üst Seviye / Step-Up): Otomatik API Yetki Kaldırma (Revoke)</option>
+          </select>
+          <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:4px;">
+            <input type="checkbox" id="adminConsentChk"> Admin Consent İste
+          </label>
+
+          <button onclick="AppAuth.openPreEntraScopeModal('popup')">1. Microsoft ile Giriş (Popup)</button>
+          <button class="secondary" onclick="AppAuth.openPreEntraScopeModal('redirect')">Giriş (Redirect)</button>
+          <button class="secondary" onclick="AppAuth.openPreEntraScopeModal('inspect')" title="Entra'ya göndermeden önce alınacak yetkileri ve üst seviye ek yetkileri incele">🔍 Yetkiler &amp; Step-Up</button>
+          <button class="secondary" onclick="UI.openTokenModal()">Token Yapıştır / Kurulum</button>
+          <button class="green" id="runScanBtn" onclick="DiscoveryApp.runLiveDiscovery()">2. Otomatik Keşfi Başlat</button>
+          <button class="secondary" onclick="DiscoveryApp.loadDemoTenant()">Demo Tenant Yükle</button>
+          <button class="red" id="revokeBtn" onclick="UI.switchTab('tab-security')" style="display:none;">Yetkileri Kaldır (Revoke)</button>
+        </div>
+
+        <!-- LIVE PRE-ENTRA SCOPE & STEP-UP PREVIEW BAR -->
+        <div id="scopePreviewBanner" style="margin-top:10px;padding:9px 13px;background:var(--card-alt);border:1px solid var(--border);border-radius:8px;font-size:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"></div>
+      </div>
+
+      <!-- PROGRESS BAR -->
+      <div class="progress-bar-wrap">
+        <div style="font-size:12.5px;min-width:420px;font-weight:500;" id="progressText">Hazır. Başlamak için "Microsoft ile Giriş" veya "Demo Tenant Yükle" butonuna tıklayın.</div>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <div style="font-size:12px;color:var(--muted);min-width:45px;text-align:right;font-weight:700;" id="progressPct">0%</div>
+      </div>
+
+      <!-- TAB 0: ANASAYFA (GLOBAL IT PORTAL OVERVIEW DASHBOARD) -->
+      <div class="tab-panel active" id="tab-home">
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="portal-widgets-grid">
+          <!-- COLUMN 1: YARARLI LİNKLER & HIZLI ÇIKTILAR (MATCHING SCREENSHOT) -->
+          <div class="portal-card">
+            <div class="portal-card-header">
+              <h3 class="portal-card-title">Yararlı Linkler &amp; Hızlı Rapor Çıktıları</h3>
+              <span class="portal-card-action" onclick="UI.switchTab('tab-checklist')">Tümünü Gör</span>
+            </div>
+
+            <div class="portal-link-row" onclick="Exporters.downloadExcelWorkbook()">
+              <div class="portal-red-circle">▶</div>
+              <div>
+                <div class="portal-link-text">Çok Sekmeli Göç Planı Excel Kitabı (.xls — 6 Sekme)</div>
+                <div class="portal-link-sub">Kontrol listesi, göç dalgaları, riskler, tüm kullanıcılar ve grup/Teams üyeleri.</div>
+              </div>
+            </div>
+            <div class="portal-link-row" onclick="Exporters.downloadUserUsageCSV()">
+              <div class="portal-red-circle">▶</div>
+              <div>
+                <div class="portal-link-text">Tüm Kullanıcı Listesi + Kullanımlar CSV</div>
+                <div class="portal-link-sub">Kullanıcı bazlı Mailbox GB, OneDrive GB, lisans, MFA ve grup üyelik sayıları.</div>
+              </div>
+            </div>
+            <div class="portal-link-row" onclick="Exporters.downloadGroupsTeamsCSV()">
+              <div class="portal-red-circle">▶</div>
+              <div>
+                <div class="portal-link-text">Gruplar, Teams Grupları, Üyeler ve Kullanımlar CSV</div>
+                <div class="portal-link-sub">Tüm grup/Teams isimleri, sahip ve üye UPN listeleri ve depolama/mesaj kullanımları.</div>
+              </div>
+            </div>
+            <div class="portal-link-row" onclick="Exporters.downloadCustomerCSV()">
+              <div class="portal-red-circle">▶</div>
+              <div>
+                <div class="portal-link-text">Müşteri Kurulum Kontrol Listesi CSV (4 Sütun)</div>
+                <div class="portal-link-sub">Müşteri şablonuna birebir uyumlu 22 bölüm / 73+ soru yanıt matrisi.</div>
+              </div>
+            </div>
+            <div class="portal-link-row" onclick="Exporters.downloadExecutiveHTML()">
+              <div class="portal-red-circle">▶</div>
+              <div>
+                <div class="portal-link-text">Yönetici Özeti Raporu (Executive HTML)</div>
+                <div class="portal-link-sub">Müşteri yönetimi ve CISO sunumu için tek dosya özet rapor.</div>
+              </div>
+            </div>
+            <div class="portal-link-row" onclick="UI.openReportBackModal()">
+              <div class="portal-red-circle" style="background:#ffffff;color:var(--brand-red);border:2px solid var(--brand-red);font-weight:800;">✓+</div>
+              <div>
+                <div class="portal-link-text">Google Drive &amp; BigQuery'ye Rapor Gönder (Report Back)</div>
+                <div class="portal-link-sub">Tüm çıktıları müşteri Drive klasörüne kaydet ve BigQuery tablolarına aktar.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- COLUMN 2: DUYURULAR / KEŞİF BİLGİSİ + WORKSPACE 4-ICON CARD -->
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="portal-card">
+              <div class="portal-card-header">
+                <h3 class="portal-card-title">Aktif Tenant Keşif Özeti</h3>
+                <span class="portal-card-action" onclick="UI.switchTab('tab-risks')">Mimari Bulgulara Git</span>
+              </div>
+              <div id="portalTenantAnnouncementBox" style="display:flex;gap:14px;align-items:center;"></div>
+            </div>
+
+            <div class="portal-card">
+              <div class="portal-card-header">
+                <h3 class="portal-card-title">Workspace Hedef Göç İş Yükleri</h3>
+                <span style="color:var(--brand-red);font-size:15px;cursor:pointer;" onclick="UI.switchTab('tab-eta')" title="Göç Dalgalarını Aç">⊞</span>
+              </div>
+              <div class="workspace-icons-grid">
+                <div class="ws-app-tile" onclick="UI.switchTab('tab-users')">
+                  <div class="ws-icon-box" style="background:#fef2f2;color:#ea4335;border:1px solid #fee2e2;">M</div>
+                  <div class="ws-app-name">Gmail</div>
+                  <div class="ws-app-stat" id="wsGmailStat">-</div>
+                </div>
+                <div class="ws-app-tile" onclick="UI.switchTab('tab-eta')">
+                  <div class="ws-icon-box" style="background:#ecfdf5;color:#1e8e3e;border:1px solid #d1fae5;">▲</div>
+                  <div class="ws-app-name">Drive</div>
+                  <div class="ws-app-stat" id="wsDriveStat">-</div>
+                </div>
+                <div class="ws-app-tile" onclick="UI.switchTab('tab-groups')">
+                  <div class="ws-icon-box" style="background:#eff6ff;color:#1a73e8;border:1px solid #dbeafe;">🎥</div>
+                  <div class="ws-app-name">Meet &amp; Chat</div>
+                  <div class="ws-app-stat" id="wsMeetStat">-</div>
+                </div>
+                <div class="ws-app-tile" onclick="UI.switchTab('tab-checklist')">
+                  <div class="ws-icon-box" style="background:#fefce8;color:#d97706;border:1px solid #fef08a;">31</div>
+                  <div class="ws-app-name">Takvim</div>
+                  <div class="ws-app-stat" id="wsCalendarStat">-</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- COLUMN 3: TENANT KONUM & WATER-FILLING HIZ KARTI (MATCHING TOP-RIGHT CARDS) -->
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="portal-card" id="portalLocationCard"></div>
+            <div class="portal-card" id="portalThroughputCard"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 1: CHECKLIST -->
+      <div class="tab-panel" id="tab-checklist">
+        <div style="display:flex;gap:10px;margin-bottom:10px;align-items:center;flex-wrap:wrap;">
+          <input id="checklistSearch" placeholder="73 kontrol listesi sorusu, yanıtı veya önerisi içinde filtrele..." style="width:360px;" oninput="UI.renderChecklist()">
+          <select id="checklistSectionFilter" onchange="UI.renderChecklist()"><option value="ALL">Tüm 22 Bölüm</option></select>
+          <span style="font-size:12px;color:var(--muted);">İpucu: Dışa aktarmadan önce herhangi bir yanıt hücresine tıklayarak düzenleyebilirsiniz.</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:14%;">Bölüm (Section)</th>
+                <th style="width:24%;">Kontrol Listesi Sorusu</th>
+                <th style="width:12%;">Evet/Hayır / Özet</th>
+                <th style="width:26%;">Keşfedilen Detaylar (Düzenlenebilir)</th>
+                <th style="width:24%;">Google Workspace Önerisi &amp; Kaynak</th>
+              </tr>
+            </thead>
+            <tbody id="checklistBody"></tbody>
+          </table>
+        </div>
+      </div>
 
   <!-- TAB 2: ALL USERS & USAGE INVENTORY (KULLANICI BAZLI KULLANIMLAR) -->
   <div class="tab-panel" id="tab-users">
@@ -293,26 +910,28 @@
     </div>
     <div id="securityStatusContainer"></div>
   </div>
+    </main>
+  </div>
 
   <!-- MODAL: PRE-ENTRA PERMISSION & STEP-UP CONSENT REVIEW -->
   <div class="modal-backdrop" id="scopeReviewModal">
     <div class="modal-card" style="max-width:920px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <div>
-          <h3 style="margin:0;">🔐 Pre-Entra Permission &amp; Execution Tier Review (Alınacak Yetkiler ve Üst Seviye Ek Yetkiler)</h3>
-          <div style="font-size:12px;color:var(--muted);margin-top:3px;">Review the exact Microsoft Graph permissions for your selected execution style before redirecting to Microsoft Entra ID.</div>
+          <h3 style="margin:0;color:#111827;">🔐 Pre-Entra Permission &amp; Execution Tier Review (Alınacak Yetkiler ve Üst Seviye Ek Yetkiler)</h3>
+          <div style="font-size:12px;color:var(--muted);margin-top:3px;">Microsoft Entra ID'ye yönlendirilmeden önce seçili çalıştırma stili için alınacak salt-okunur yetkileri inceleyin.</div>
         </div>
-        <button class="secondary" onclick="UI.closeScopeReviewModal()">Close</button>
+        <button class="secondary" onclick="UI.closeScopeReviewModal()">Kapat</button>
       </div>
 
       <div style="background:var(--card-alt);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:12px;">
-        <label style="font-size:12px;color:#93c5fd;font-weight:700;display:block;margin-bottom:6px;">Select Execution Style / Scope Tier (Çalıştırma Stili Seçimi):</label>
+        <label style="font-size:12px;color:var(--brand-red);font-weight:700;display:block;margin-bottom:6px;">Çalıştırma Stili / Yetki Seviyesi Seçimi (Execution Style):</label>
         <select id="modalScopeSelect" style="width:100%;font-weight:600;" onchange="AppAuth.syncScopeSelectFromModal(this.value)">
-          <option value="minimal_bootstrap">Level 1: Basic Directory &amp; Users Read-Only (4 Scopes — Temel Dizin ve Kullanıcı Okuma)</option>
-          <option value="core_least_privilege">Level 2: Users, Groups/Teams Members &amp; Usage Reports Read-Only (8 Scopes — Kullanıcı, Grup Üyeleri ve Kullanım)</option>
-          <option value="standard_workloads">Level 3: Extended Workloads, SharePoint, Teams &amp; SSO Read-Only (13 Scopes — SharePoint, Teams Kanalları ve SSO)</option>
-          <option value="full_discovery">Level 4: Full Enterprise &amp; Security Read-Only Discovery (18 Scopes — %100 Salt-Okunur Tam Keşif)</option>
-          <option value="permission_lifecycle">Level 5 (Step-Up Only): Automated API Grant Revocation (Yetki Kaldırma / Revoke Step-Up)</option>
+          <option value="minimal_bootstrap">Seviye 1: Temel Dizin &amp; Kullanıcı Okuma (4 Salt-Okunur Yetki)</option>
+          <option value="core_least_privilege">Seviye 2: Kullanıcı, Grup/Teams Üyeleri &amp; Kullanım Raporları (8 Salt-Okunur Yetki)</option>
+          <option value="standard_workloads">Seviye 3: SharePoint Siteleri, Teams Kanalları &amp; SSO (13 Salt-Okunur Yetki)</option>
+          <option value="full_discovery">Seviye 4: Tam Kapsamlı Kurumsal Keşif (18 Salt-Okunur Yetki — %100 Read-Only)</option>
+          <option value="permission_lifecycle">Seviye 5 (Üst Seviye / Step-Up): Otomatik API Yetki Kaldırma (Revoke)</option>
         </select>
         <div id="modalScopeTierSummary" style="margin-top:8px;font-size:12.5px;"></div>
       </div>
@@ -321,15 +940,15 @@
       <div id="modalStepUpDeltaBox" style="margin-bottom:12px;"></div>
 
       <!-- FULL PERMISSION LIST FOR SELECTED STYLE -->
-      <div style="font-size:12.5px;font-weight:700;color:#93c5fd;margin-bottom:6px;" id="modalScopeTableTitle">Permissions to be Requested in Microsoft Entra:</div>
+      <div style="font-size:12.5px;font-weight:700;color:#111827;margin-bottom:6px;" id="modalScopeTableTitle">Microsoft Entra'dan İstenilecek Yetkiler:</div>
       <div class="table-scroll" style="max-height:290px;margin-bottom:14px;">
         <table>
           <thead>
             <tr>
-              <th style="width:26%;">Microsoft Graph Scope</th>
-              <th style="width:14%;">Access Type</th>
-              <th style="width:16%;">Status</th>
-              <th style="width:44%;">Purpose &amp; Endpoints (EN / TR)</th>
+              <th style="width:26%;">Microsoft Graph Yetkisi (Scope)</th>
+              <th style="width:14%;">Erişim Tipi</th>
+              <th style="width:16%;">Durum</th>
+              <th style="width:44%;">Kullanım Amacı &amp; Endpoint (TR / EN)</th>
             </tr>
           </thead>
           <tbody id="modalScopeTableBody"></tbody>
@@ -337,10 +956,10 @@
       </div>
 
       <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;align-items:center;border-top:1px solid var(--border);padding-top:12px;">
-        <span style="font-size:12px;color:var(--muted);margin-right:auto;">Clicking Continue will open Microsoft Entra ID with the exact scopes listed above.</span>
-        <button class="secondary" onclick="UI.closeScopeReviewModal()">Cancel</button>
-        <button class="secondary" onclick="AppAuth.proceedToEntra('redirect')">↗️ Approve Scopes &amp; Sign in (Redirect)</button>
-        <button class="green" id="modalApprovePopupBtn" onclick="AppAuth.proceedToEntra('popup')">✅ Approve Scopes &amp; Continue to Entra (Popup)</button>
+        <span style="font-size:12px;color:var(--muted);margin-right:auto;">Onayladığınızda yalnızca yukarıdaki listede yer alan yetkiler için Microsoft Entra ekranı açılacaktır.</span>
+        <button class="secondary" onclick="UI.closeScopeReviewModal()">Vazgeç</button>
+        <button class="secondary" onclick="AppAuth.proceedToEntra('redirect')">↗️ Yetkileri Onayla &amp; Giriş Yap (Redirect)</button>
+        <button class="green" id="modalApprovePopupBtn" onclick="AppAuth.proceedToEntra('popup')">✅ Yetkileri Onayla &amp; Entra'ya Devam Et (Popup)</button>
       </div>
     </div>
   </div>
@@ -349,25 +968,25 @@
   <div class="modal-backdrop" id="dataWipeModal">
     <div class="modal-card" style="max-width:740px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h3 style="margin:0;color:#f87171;" id="dataWipeModalTitle">🧹 Wipe Discovered Data from Screen &amp; Browser Memory (Verileri Ekrandan Sil)</h3>
-        <button class="secondary" onclick="UI.closeDataWipeModal()">Keep Data on Screen</button>
+        <h3 style="margin:0;color:var(--brand-red);" id="dataWipeModalTitle">🧹 Verileri Ekrandan ve Bellekten Sil (Wipe Screen &amp; Memory Data)</h3>
+        <button class="secondary" onclick="UI.closeDataWipeModal()">Verileri Ekranda Tut</button>
       </div>
-      <div id="dataWipeModalMessage" style="font-size:13px;line-height:1.55;color:#e2e8f0;margin-bottom:14px;"></div>
+      <div id="dataWipeModalMessage" style="font-size:13px;line-height:1.55;color:#374151;margin-bottom:14px;"></div>
 
       <div style="background:var(--card-alt);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:14px;">
-        <div style="font-size:12px;font-weight:700;color:#93c5fd;margin-bottom:8px;">Forgot to export your reports? Download or Report Back before wiping:</div>
+        <div style="font-size:12px;font-weight:700;color:#111827;margin-bottom:8px;">Raporları henüz dışa aktarmadınız mı? Silmeden önce tek tıkla indirebilir veya gönderebilirsiniz:</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="teal" onclick="Exporters.downloadExcelWorkbook()">📥 Multi-Tab Excel (.xls)</button>
-          <button class="secondary" onclick="Exporters.downloadUserUsageCSV()">👥 Users + Usage CSV</button>
-          <button class="secondary" onclick="Exporters.downloadGroupsTeamsCSV()">👪 Groups/Teams + Members CSV</button>
-          <button class="purple" onclick="Exporters.downloadConsultantCSV()">📋 Consultant Matrix CSV</button>
-          <button class="green" onclick="UI.closeDataWipeModal();UI.openReportBackModal();">📤 Report Back (Drive + BigQuery)</button>
+          <button class="teal" onclick="Exporters.downloadExcelWorkbook()">📥 Çok Sekmeli Excel (.xls)</button>
+          <button class="secondary" onclick="Exporters.downloadUserUsageCSV()">👥 Kullanıcılar + Kullanım CSV</button>
+          <button class="secondary" onclick="Exporters.downloadGroupsTeamsCSV()">👪 Gruplar/Teams + Üyeler CSV</button>
+          <button class="purple" onclick="Exporters.downloadConsultantCSV()">📋 Danışman Matrisi CSV</button>
+          <button class="green" onclick="UI.closeDataWipeModal();UI.openReportBackModal();">📤 Drive &amp; BigQuery'ye Gönder</button>
         </div>
       </div>
 
       <div style="display:flex;justify-content:flex-end;gap:10px;border-top:1px solid var(--border);padding-top:12px;">
-        <button class="secondary" onclick="UI.closeDataWipeModal()">Cancel (Keep Data on Screen for Now)</button>
-        <button class="red" style="padding:10px 18px;font-size:13.5px;" onclick="UI.executeScreenAndMemoryWipe()">🧹 Confirm &amp; Wipe All Data from Screen Now</button>
+        <button class="secondary" onclick="UI.closeDataWipeModal()">İptal (Verileri Şimdilik Ekranda Tut)</button>
+        <button class="red" style="padding:10px 18px;font-size:13.5px;" onclick="UI.executeScreenAndMemoryWipe()">🧹 Onayla ve Tüm Verileri Ekrandan Sil</button>
       </div>
     </div>
   </div>
@@ -376,23 +995,23 @@
   <div class="modal-backdrop" id="tokenModal">
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <h3 style="margin:0;">Multi-Tenant Entra SPA Setup &amp; Direct Token Input</h3>
-        <button class="secondary" onclick="UI.closeTokenModal()">Close</button>
+        <h3 style="margin:0;color:#111827;">Multi-Tenant Entra SPA Kurulumu &amp; Manuel Token Girişi</h3>
+        <button class="secondary" onclick="UI.closeTokenModal()">Kapat</button>
       </div>
       <p style="font-size:13px;color:var(--muted);margin-top:0;">
-        To enable <strong>1-Click "Sign in with Microsoft" (Popup/Redirect)</strong> for any customer tenant without Device Codes, register a free <strong>Multi-Tenant Single-Page Application (SPA)</strong> in your Entra tenant with this Redirect URI:
+        Herhangi bir müşteri tenant'ında tek tıkla <strong>"Microsoft ile Giriş (Popup/Redirect)"</strong> kullanmak için Entra tenant'ınızda bu Redirect URI ile bir <strong>Multi-Tenant Single-Page Application (SPA)</strong> tanımlayın:
       </p>
       <div style="display:flex;gap:8px;margin-bottom:12px;">
         <input id="detectedRedirectUri" readonly style="flex:1;font-family:monospace;" value="">
-        <button class="secondary" onclick="navigator.clipboard.writeText(document.getElementById('detectedRedirectUri').value)">Copy Redirect URI</button>
+        <button class="secondary" onclick="navigator.clipboard.writeText(document.getElementById('detectedRedirectUri').value)">Redirect URI Kopyala</button>
       </div>
-      <div style="font-size:12px;font-weight:600;margin-bottom:4px;color:#93c5fd;">10-Second PowerShell Auto-Registration Script (Run once in YOUR Entra tenant):</div>
+      <div style="font-size:12px;font-weight:600;margin-bottom:4px;color:var(--brand-red);">10 Saniyelik PowerShell Otomatik Kurulum Komutu:</div>
       <pre class="codebox" id="spaPowershellBox"></pre>
       <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
-      <div style="font-size:12.5px;font-weight:600;margin-bottom:6px;">Fallback: Paste a Microsoft Graph Bearer Access Token (e.g., from Graph Explorer or CLI):</div>
+      <div style="font-size:12.5px;font-weight:600;margin-bottom:6px;">Alternatif: Microsoft Graph Bearer Access Token Yapıştırın:</div>
       <div style="display:flex;gap:8px;">
         <input id="manualTokenInput" placeholder="eyJ0eXAiOiJKV1QiLCJhbGci..." style="flex:1;font-family:monospace;">
-        <button class="green" onclick="AppAuth.applyManualToken()">Apply Access Token</button>
+        <button class="green" onclick="AppAuth.applyManualToken()">Token Uygula</button>
       </div>
     </div>
   </div>
@@ -402,83 +1021,83 @@
     <div class="modal-card" style="max-width:880px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <div>
-          <h3 style="margin:0;">📤 Report Back Assessment to Google Drive &amp; BigQuery</h3>
-          <div style="font-size:12px;color:var(--muted);margin-top:3px;">Zero-credential serverless relay — sends all 5 deliverables to your Google Drive folder and streams 73+ checklist answers &amp; sizing KPIs to BigQuery.</div>
+          <h3 style="margin:0;color:#111827;">📤 Keşif Raporlarını Google Drive &amp; BigQuery'ye Gönder (Report Back)</h3>
+          <div style="font-size:12px;color:var(--muted);margin-top:3px;">Tüm rapor dosyalarını (CSV, Kullanıcı/Grup Envanteri, 6-Sekmeli Excel, HTML, JSON) Google Drive klasörünüze kaydeder ve BigQuery tablolarına aktarır.</div>
         </div>
-        <button class="secondary" onclick="UI.closeReportBackModal()">Close</button>
+        <button class="secondary" onclick="UI.closeReportBackModal()">Kapat</button>
       </div>
 
       <div id="rbTenantSummary" style="background:var(--card-alt);border:1px solid var(--border);border-radius:8px;padding:11px 14px;font-size:12.5px;margin-bottom:12px;"></div>
 
-      <div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px;background:rgba(37,99,235,0.1);border:1px solid #1e40af;border-radius:8px;padding:10px 14px;">
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;">
+      <div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:10px 14px;">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;color:#991b1b;">
           <input type="checkbox" id="rbEnableDrive" checked>
-          <span>📁 Save All 5 Deliverables to Google Drive (CSV, Matrix, .xls, Executive HTML, JSON)</span>
+          <span>📁 Tüm Çıktıları Google Drive Klasörüne Kaydet (CSV, Kullanıcı/Grup, .xls, HTML, JSON)</span>
         </label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;color:#991b1b;">
           <input type="checkbox" id="rbEnableBigQuery" checked>
-          <span>📊 Stream Structured Telemetry &amp; 73 Checklist Rows to Google BigQuery (4 Tables)</span>
+          <span>📊 Yapılandırılmış Verileri Google BigQuery'ye Aktar (6 Tablo)</span>
         </label>
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
         <div style="grid-column:span 2;">
-          <label style="font-size:12px;color:#93c5fd;font-weight:600;display:block;margin-bottom:4px;">Serverless Relay Webhook URL (Google Apps Script Web App <code>/exec</code> or Cloud Function URL):</label>
+          <label style="font-size:12px;color:#111827;font-weight:700;display:block;margin-bottom:4px;">Serverless Relay Webhook URL (Google Apps Script Web App <code>/exec</code> veya Cloud Function URL):</label>
           <input id="rbWebhookUrl" placeholder="https://script.google.com/macros/s/AKfycb.../exec" style="width:100%;font-family:monospace;">
         </div>
         <div>
-          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px;">Submitted By (Customer Admin / Consultant Email):</label>
+          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px;">Gönderen (Müşteri Admin / Danışman E-Posta):</label>
           <input id="rbSubmittedBy" placeholder="admin@customer.com" style="width:100%;">
         </div>
         <div>
-          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px;">Customer / Assessment Notes (Optional):</label>
-          <input id="rbNotes" placeholder="e.g. Phase 1 Discovery Sign-Off — Ready for Wave Planning" style="width:100%;">
+          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px;">Notlar (Opsiyonel):</label>
+          <input id="rbNotes" placeholder="Örn: Faz 1 Keşif Tamamlandı — Göç Planına Hazır" style="width:100%;">
         </div>
       </div>
 
       <details style="margin-bottom:12px;background:var(--card-alt);border:1px solid var(--border);border-radius:8px;padding:8px 12px;">
-        <summary style="cursor:pointer;font-size:12px;color:var(--muted);font-weight:600;">Optional Destination Overrides (BigQuery Project / Dataset / Google Drive Folder ID / Intake Key)</summary>
+        <summary style="cursor:pointer;font-size:12px;color:var(--muted);font-weight:600;">Opsiyonel Hedef Ayarları (BigQuery Project / Dataset / Google Drive Folder ID / Intake Key)</summary>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">
           <div>
-            <label style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">BigQuery Project ID (if not hardcoded in Apps Script):</label>
+            <label style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">BigQuery Project ID:</label>
             <input id="rbBqProjectId" placeholder="e.g. my-gcp-migration-project" style="width:100%;font-family:monospace;">
           </div>
           <div>
-            <label style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">BigQuery Dataset ID (auto-created):</label>
+            <label style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">BigQuery Dataset ID:</label>
             <input id="rbBqDatasetId" value="migration_discovery" placeholder="migration_discovery" style="width:100%;font-family:monospace;">
           </div>
           <div>
-            <label style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Google Drive Parent Folder ID (leave blank for auto root folder):</label>
-            <input id="rbDriveFolderId" placeholder="Optional Drive Folder ID from URL" style="width:100%;font-family:monospace;">
+            <label style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Google Drive Klasör ID (boş bırakılırsa otomatik oluşturulur):</label>
+            <input id="rbDriveFolderId" placeholder="Opsiyonel Drive Folder ID" style="width:100%;font-family:monospace;">
           </div>
           <div>
-            <label style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Shared Intake Key (if configured in Apps Script):</label>
-            <input id="rbIntakeKey" type="password" placeholder="Optional shared verification key" style="width:100%;">
+            <label style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Shared Intake Key (opsiyonel):</label>
+            <input id="rbIntakeKey" type="password" placeholder="Opsiyonel doğrulama anahtarı" style="width:100%;">
           </div>
         </div>
       </details>
 
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
-        <button class="green" id="rbSendBtn" style="padding:10px 18px;font-size:13.5px;" onclick="Exporters.sendReportBack()">🚀 Send Assessment to Google Drive &amp; BigQuery Now</button>
-        <button class="teal" onclick="Exporters.copyCustomerReportBackLink(this)">🔗 Copy Pre-Configured Link for Customer</button>
-        <button class="secondary" onclick="UI.toggleReportBackSetup()">⚙️ 60-Second Consultant Setup Guide (Code.gs + BigQuery)</button>
+        <button class="green" id="rbSendBtn" style="padding:10px 18px;font-size:13.5px;" onclick="Exporters.sendReportBack()">🚀 Raporları Şimdi Google Drive &amp; BigQuery'ye Gönder</button>
+        <button class="teal" onclick="Exporters.copyCustomerReportBackLink(this)">🔗 Müşteri İçin Hazır Linki Kopyala</button>
+        <button class="secondary" onclick="UI.toggleReportBackSetup()">⚙️ 60 Saniyede Kurulum Rehberi (Code.gs + BigQuery)</button>
       </div>
 
       <div id="rbStatusBox" style="display:none;margin-bottom:12px;"></div>
 
       <div id="rbSetupBox" style="display:none;border-top:1px solid var(--border);padding-top:12px;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-          <div style="font-size:12.5px;font-weight:700;color:#93c5fd;">One-Time Serverless Relay Deployment (Under Your Google Account):</div>
+          <div style="font-size:12.5px;font-weight:700;color:#111827;">Tek Seferlik Serverless Relay Kurulumu (Kendi Google Hesabınızda):</div>
           <div style="display:flex;gap:6px;">
-            <button class="purple" onclick="Exporters.copyAppsScriptReceiverCode(this)">📋 Copy Google Apps Script (Code.gs)</button>
-            <button class="secondary" onclick="Exporters.copyBigQueryDdlSql(this)">📋 Copy BigQuery DDL SQL</button>
+            <button class="purple" onclick="Exporters.copyAppsScriptReceiverCode(this)">📋 Google Apps Script (Code.gs) Kopyala</button>
+            <button class="secondary" onclick="Exporters.copyBigQueryDdlSql(this)">📋 BigQuery DDL SQL Kopyala</button>
           </div>
         </div>
-        <ol style="font-size:12px;color:#cbd5e1;line-height:1.55;margin:0 0 10px 18px;padding:0;">
-          <li>Open <a href="https://script.google.com" target="_blank" style="color:#60a5fa;">https://script.google.com</a> &rarr; click <strong>New project</strong> &rarr; paste the copied <strong>Google Apps Script (Code.gs)</strong>.</li>
-          <li>In the left sidebar, click <strong>Services (+)</strong> &rarr; select <strong>BigQuery API</strong> &rarr; click <strong>Add</strong>.</li>
-          <li>Click <strong>Deploy &rarr; New deployment</strong> &rarr; Type: <strong>Web app</strong> &rarr; <em>Execute as:</em> <strong>Me</strong> &rarr; <em>Who has access:</em> <strong>Anyone</strong>.</li>
-          <li>Paste the generated <code>https://script.google.com/macros/s/.../exec</code> URL above (or set <code>DEFAULT_REPORT_BACK_WEBHOOK_URL</code> in <code>index.html</code>).</li>
+        <ol style="font-size:12px;color:#374151;line-height:1.55;margin:0 0 10px 18px;padding:0;">
+          <li><a href="https://script.google.com" target="_blank" style="color:var(--brand-red);font-weight:600;">https://script.google.com</a> adresini açın &rarr; <strong>New project</strong> &rarr; kopyaladığınız <strong>Code.gs</strong> kodunu yapıştırın.</li>
+          <li>Sol menüden <strong>Services (+)</strong> &rarr; <strong>BigQuery API</strong> seçip <strong>Add</strong> butonuna tıklayın.</li>
+          <li><strong>Deploy &rarr; New deployment</strong> &rarr; Tür: <strong>Web app</strong> &rarr; <em>Execute as:</em> <strong>Me</strong> &rarr; <em>Who has access:</em> <strong>Anyone</strong>.</li>
+          <li>Oluşan <code>https://script.google.com/macros/s/.../exec</code> adresini yukarıdaki kutuya yapıştırın.</li>
         </ol>
         <pre class="codebox" id="rbAppsScriptPreview" style="max-height:220px;"></pre>
       </div>
@@ -798,8 +1417,17 @@
         };
         const badge = document.getElementById("authStatusBadge");
         badge.className = "badge-pill connected";
-        badge.textContent = `Connected: ${APP_STATE.sessionInfo.upn} (${APP_STATE.sessionInfo.tenantId.slice(0, 8)}...)`;
+        badge.textContent = `Bağlı: ${APP_STATE.sessionInfo.upn} (${APP_STATE.sessionInfo.tenantId.slice(0, 8)}...)`;
         document.getElementById("revokeBtn").style.display = "inline-block";
+        const initChar = String(APP_STATE.sessionInfo.name || APP_STATE.sessionInfo.upn || "E").trim().charAt(0).toUpperCase() || "E";
+        const hInit = document.getElementById("headerAvatarInit");
+        if (hInit) hInit.textContent = initChar;
+        const sInit = document.getElementById("sidebarAvatarInit");
+        if (sInit) sInit.textContent = initChar;
+        const sName = document.getElementById("sidebarProfileName");
+        if (sName) sName.textContent = APP_STATE.sessionInfo.name || APP_STATE.sessionInfo.upn;
+        const sRole = document.getElementById("sidebarProfileRole");
+        if (sRole) sRole.textContent = APP_STATE.sessionInfo.upn;
         UI.renderScopePreviewBanner();
       },
       applyManualToken() {
@@ -2050,16 +2678,16 @@
       async inspectLiveStatus() {
         const box = document.getElementById("securityStatusContainer");
         if (!APP_STATE.accessToken) {
-          box.innerHTML = `<div class="kpi"><div class="lbl">Status</div><div style="margin-top:6px;color:#fbbf24;">Not signed into a live Microsoft Entra session (Demo Mode active). Sign in via Popup/Redirect to inspect or revoke live tenant grants.</div></div>`;
+          box.innerHTML = `<div class="kpi"><div class="lbl">Oturum Durumu</div><div style="margin-top:6px;color:#b45309;font-weight:600;">Canlı Microsoft Entra oturumu açık değil (Demo Modu aktif). Canlı tenant izinlerini incelemek veya kaldırmak için Microsoft ile Giriş yapın.</div></div>`;
           return;
         }
-        box.innerHTML = `<div style="color:var(--muted);">Querying /v1.0/servicePrincipals and /v1.0/oauth2PermissionGrants...</div>`;
+        box.innerHTML = `<div style="color:var(--muted);">/v1.0/servicePrincipals ve /v1.0/oauth2PermissionGrants sorgulanıyor...</div>`;
         const graph = new GraphBrowserClient(APP_STATE.accessToken);
         const clientId = (APP_STATE.sessionInfo && APP_STATE.sessionInfo.clientId) || DEFAULT_SPA_CLIENT_ID;
         const spResp = await graph.getJson(`servicePrincipals?$filter=appId eq '${clientId}'&$select=id,appId,displayName,tags`);
         const sp = (spResp && spResp.value && spResp.value[0]) || null;
         if (!sp) {
-          box.innerHTML = `<div class="kpi"><div class="lbl">Enterprise Application Status</div><div style="margin-top:6px;">No Service Principal found for Client ID <code>${clientId}</code> in this tenant (or token lacks Application.Read.All).</div></div>`;
+          box.innerHTML = `<div class="kpi"><div class="lbl">Kurumsal Uygulama Durumu</div><div style="margin-top:6px;">Bu tenant'ta <code>${clientId}</code> Client ID için Service Principal bulunamadı (veya Application.Read.All yetkisi yok).</div></div>`;
           return;
         }
         const grantsResp = await graph.getJson(`oauth2PermissionGrants?$filter=clientId eq '${sp.id}'`);
@@ -2068,11 +2696,11 @@
         box.innerHTML = `
           <div class="kpi-grid">
             <div class="kpi"><div class="lbl">Enterprise App Name</div><div class="val" style="font-size:15px;">${sp.displayName}</div></div>
-            <div class="kpi"><div class="lbl">Service Principal Object ID</div><div class="val" style="font-size:13px;font-family:monospace;">${sp.id}</div></div>
-            <div class="kpi"><div class="lbl">Active OAuth2 Grants</div><div class="val" style="color:${grants.length ? '#f59e0b' : '#10b981'};">${grants.length}</div></div>
+            <div class="kpi"><div class="lbl">Service Principal Object ID</div><div class="val" style="font-size:13px;font-family:monospace;color:#111827;">${sp.id}</div></div>
+            <div class="kpi"><div class="lbl">Active OAuth2 Grants</div><div class="val" style="color:${grants.length ? '#d97706' : '#047857'};">${grants.length}</div></div>
           </div>
           <div style="margin-bottom:12px;">
-            <a href="${bladeUrl}" target="_blank" style="color:#60a5fa;font-size:13px;font-weight:600;">Open Directly in Microsoft Entra Admin Center (Permissions Blade) &rarr;</a>
+            <a href="${bladeUrl}" target="_blank" style="color:var(--brand-red);font-size:13px;font-weight:700;">Microsoft Entra Admin Center (Permissions Blade) İçinde Doğrudan Aç &rarr;</a>
           </div>
           <pre class="codebox">${JSON.stringify(grants, null, 2)}</pre>
         `;
@@ -2084,10 +2712,10 @@
             UI.openDataWipeModal(true);
             return;
           }
-          alert("Please sign into a live Microsoft Entra tenant first (or use 'Wipe Screen Data' to clear Demo data).");
+          alert("Lütfen önce canlı bir Microsoft Entra tenant'ına giriş yapın (veya Demo verilerini silmek için 'Ekrandaki Verileri Sil' butonunu kullanın).");
           return;
         }
-        if (!confirm("Revoke all active OAuth2 permission grants for this app in Microsoft Entra ID?")) return;
+        if (!confirm("Bu uygulama için tenant içindeki tüm aktif OAuth2 izinlerini (oauth2PermissionGrants) kaldırmak istediğinize emin misiniz?")) return;
         const graph = new GraphBrowserClient(APP_STATE.accessToken);
         const clientId = (APP_STATE.sessionInfo && APP_STATE.sessionInfo.clientId) || DEFAULT_SPA_CLIENT_ID;
         const spResp = await graph.getJson(`servicePrincipals?$filter=appId eq '${clientId}'&$select=id,appId,displayName`);
@@ -2114,20 +2742,19 @@
           actions
         };
         document.getElementById("authStatusBadge").className = "badge-pill";
-        document.getElementById("authStatusBadge").textContent = "Permissions Revoked & Signed Out";
+        document.getElementById("authStatusBadge").textContent = "Yetkiler Kaldırıldı & Çıkış Yapıldı";
         UI.renderScopePreviewBanner();
         const certHtml = `
-          <div style="background:rgba(16,185,129,0.12);border:1px solid #10b981;border-radius:10px;padding:16px;">
-            <h4 style="margin:0 0 8px 0;color:#34d399;">✓ Client Permission Revocation &amp; Offboarding Receipt</h4>
-            <div style="font-size:12.5px;margin-bottom:10px;">Revoked ${actions.filter(a => a.succeeded).length}/${actions.length} OAuth2 permission grant(s) and destroyed active bearer token at ${APP_STATE.permissionReceipt.revokedAtIso}.</div>
-            <div style="margin-bottom:10px;padding:10px 12px;background:rgba(245,158,11,0.14);border:1px solid #f59e0b;border-radius:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-              <span style="font-size:12.5px;color:#fde68a;"><strong>Screen Data Still Present:</strong> Discovered tenant data is still on screen so you can export deliverables if needed.</span>
-              <button class="red" onclick="UI.openDataWipeModal(true)">🧹 Wipe All Data from Screen &amp; Memory Now</button>
+          <div style="background:#ecfdf5;border:1px solid #10b981;border-radius:10px;padding:16px;">
+            <h4 style="margin:0 0 8px 0;color:#047857;">✓ Müşteri Yetki Kaldırma &amp; Offboarding Sertifikası</h4>
+            <div style="font-size:12.5px;margin-bottom:10px;color:#065f46;">${actions.filter(a => a.succeeded).length}/${actions.length} OAuth2 izin kaydı kaldırıldı ve aktif token bellekten silindi (${APP_STATE.permissionReceipt.revokedAtIso}).</div>
+            <div style="margin-bottom:10px;padding:10px 12px;background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <span style="font-size:12.5px;color:#92400e;"><strong>Ekrandaki Veriler Henüz Silinmedi:</strong> Raporları dışa aktarmayı unuttuysanız önce indirebilir veya şimdi ekrandan silebilirsiniz.</span>
+              <button class="red" onclick="UI.openDataWipeModal(true)">🧹 Verileri Şimdi Ekrandan ve Bellekten Sil</button>
             </div>
             <pre class="codebox">${JSON.stringify(actions, null, 2)}</pre>
           </div>`;
         box.innerHTML = certHtml;
-        // Prompt user for confirmation after Revoke before wiping screen data so they can still export if they forgot
         UI.openDataWipeModal(true);
       }
     };
@@ -2507,8 +3134,8 @@
 
         if (!webhookUrl) {
           statusBox.style.display = "block";
-          statusBox.innerHTML = `<div style="background:rgba(245,158,11,0.15);border:1px solid #f59e0b;border-radius:8px;padding:12px;font-size:12.5px;color:#fcd34d;">
-            <strong>Webhook Relay URL Required:</strong> Paste your deployed Google Apps Script Web App URL (<code>https://script.google.com/macros/s/.../exec</code>) or Cloud Function URL above. Click <strong>"⚙️ 60-Second Consultant Setup Guide"</strong> below if you haven't deployed your receiver yet.
+          statusBox.innerHTML = `<div style="background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;padding:12px;font-size:12.5px;color:#92400e;">
+            <strong>Webhook Relay URL Gerekli:</strong> Google Apps Script Web App URL adresinizi (<code>https://script.google.com/macros/s/.../exec</code>) yukarıya yapıştırın.
           </div>`;
           document.getElementById("rbSetupBox").style.display = "block";
           return;
@@ -2524,10 +3151,10 @@
         });
 
         sendBtn.disabled = true;
-        sendBtn.textContent = "⏳ Uploading to Google Drive & Streaming to BigQuery...";
+        sendBtn.textContent = "⏳ Google Drive & BigQuery'ye Gönderiliyor...";
         statusBox.style.display = "block";
-        statusBox.innerHTML = `<div style="background:rgba(37,99,235,0.15);border:1px solid #3b82f6;border-radius:8px;padding:12px;font-size:12.5px;color:#93c5fd;">
-          Transmitting assessment <code>${payload.metadata.assessmentId}</code> (${APP_STATE.checklistRows.length} checklist rows + 5 deliverables) to serverless relay...
+        statusBox.innerHTML = `<div style="background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;padding:12px;font-size:12.5px;color:#1e40af;">
+          <code>${payload.metadata.assessmentId}</code> numaralı keşif paketi (${APP_STATE.checklistRows.length} kontrol listesi satırı + kullanıcı/grup envanteri) gönderiliyor...
         </div>`;
 
         try {
@@ -2558,25 +3185,25 @@
           const driveInfo = (result && result.drive) || {};
           const bqInfo = (result && result.bigquery) || {};
           const folderLinkHtml = driveInfo.folderUrl
-            ? `<div style="margin-top:6px;">📁 <strong>Google Drive Folder:</strong> <a href="${driveInfo.folderUrl}" target="_blank" style="color:#34d399;text-decoration:underline;font-weight:700;">Open ${driveInfo.folderName || "Tenant Folder"} (${driveInfo.filesCount || 5} files) &rarr;</a></div>`
-            : (enableDrive ? `<div style="margin-top:6px;">📁 <strong>Google Drive:</strong> 5 deliverable files transmitted to your Drive folder.</div>` : "");
+            ? `<div style="margin-top:6px;">📁 <strong>Google Drive Klasörü:</strong> <a href="${driveInfo.folderUrl}" target="_blank" style="color:#047857;text-decoration:underline;font-weight:700;">${driveInfo.folderName || "Tenant Klasörünü"} Aç (${driveInfo.filesCount || 7} dosya) &rarr;</a></div>`
+            : (enableDrive ? `<div style="margin-top:6px;">📁 <strong>Google Drive:</strong> Tüm rapor dosyaları Drive klasörünüze iletildi.</div>` : "");
           const bqStatusHtml = bqInfo.streamed
-            ? `<div style="margin-top:4px;">📊 <strong>BigQuery Streamed:</strong> <code>${bqInfo.projectId}.${bqInfo.datasetId}</code> (${APP_STATE.checklistRows.length} checklist answers, ${(APP_STATE.migrationPlan && APP_STATE.migrationPlan.waves || []).length} waves, ${(APP_STATE.findings || []).length} risks).</div>`
-            : (enableBigQuery ? `<div style="margin-top:4px;">📊 <strong>BigQuery:</strong> ${bqInfo.message || (opaqueSent ? "Payload dispatched to relay." : "Not streamed.")}</div>` : "");
+            ? `<div style="margin-top:4px;">📊 <strong>BigQuery Aktarımı:</strong> <code>${bqInfo.projectId}.${bqInfo.datasetId}</code> (${APP_STATE.checklistRows.length} kontrol sorusu, ${(APP_STATE.bundle && APP_STATE.bundle.userUsageInventory || []).length} kullanıcı, ${(APP_STATE.bundle && APP_STATE.bundle.groupsUsageInventory || []).length} grup/Teams).</div>`
+            : (enableBigQuery ? `<div style="margin-top:4px;">📊 <strong>BigQuery:</strong> ${bqInfo.message || (opaqueSent ? "Veri paketi relay'e iletildi." : "Aktarılmadı.")}</div>` : "");
 
-          statusBox.innerHTML = `<div style="background:rgba(16,185,129,0.15);border:1px solid #10b981;border-radius:8px;padding:14px;font-size:13px;color:#ecfdf5;">
-            <div style="font-weight:700;color:#34d399;font-size:14px;">✓ Assessment Report Successfully Sent! (ID: <code>${(result && result.assessmentId) || payload.metadata.assessmentId}</code>)</div>
+          statusBox.innerHTML = `<div style="background:#ecfdf5;border:1px solid #10b981;border-radius:8px;padding:14px;font-size:13px;color:#065f46;">
+            <div style="font-weight:700;color:#047857;font-size:14px;">✓ Keşif Raporu Başarıyla Gönderildi! (ID: <code>${(result && result.assessmentId) || payload.metadata.assessmentId}</code>)</div>
             ${folderLinkHtml}
             ${bqStatusHtml}
           </div>`;
-          UI.setProgress(1.0, `Reported assessment ${payload.metadata.assessmentId} back to Google Drive & BigQuery.`);
+          UI.setProgress(1.0, `Keşif raporu (${payload.metadata.assessmentId}) Google Drive ve BigQuery'ye gönderildi.`);
         } catch (err) {
-          statusBox.innerHTML = `<div style="background:rgba(239,68,68,0.15);border:1px solid #ef4444;border-radius:8px;padding:12px;font-size:12.5px;color:#fca5a5;">
-            <strong>Report Back Error:</strong> ${err.message}
+          statusBox.innerHTML = `<div style="background:#fef2f2;border:1px solid #ef4444;border-radius:8px;padding:12px;font-size:12.5px;color:#991b1b;">
+            <strong>Gönderim Hatası:</strong> ${err.message}
           </div>`;
         } finally {
           sendBtn.disabled = false;
-          sendBtn.textContent = "🚀 Send Assessment to Google Drive & BigQuery Now";
+          sendBtn.textContent = "🚀 Raporları Şimdi Google Drive & BigQuery'ye Gönder";
         }
       },
       copyCustomerReportBackLink(btn) {
@@ -2739,10 +3366,29 @@ CREATE TABLE IF NOT EXISTS \`${bqd}.checklist_responses\` (
       },
       switchTab(tabId) {
         document.querySelectorAll(".tab-panel").forEach(el => el.classList.remove("active"));
-        document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
-        document.getElementById(tabId).classList.add("active");
-        document.getElementById("btn-" + tabId).classList.add("active");
+        document.querySelectorAll(".sidebar-nav-btn").forEach(el => el.classList.remove("active"));
+        const panel = document.getElementById(tabId);
+        if (panel) panel.classList.add("active");
+        const btn = document.getElementById("btn-" + tabId);
+        if (btn) btn.classList.add("active");
         if (tabId === "tab-security") PermissionManager.inspectLiveStatus();
+      },
+      handleGlobalSearch(val) {
+        const q = String(val || "").trim();
+        const activePanel = document.querySelector(".tab-panel.active");
+        if (activePanel && activePanel.id === "tab-users") {
+          document.getElementById("usersSearch").value = q;
+          this.renderUsersTab();
+        } else if (activePanel && activePanel.id === "tab-groups") {
+          document.getElementById("groupsSearch").value = q;
+          this.renderGroupsTab();
+        } else {
+          if (q && activePanel && activePanel.id === "tab-home") {
+            this.switchTab("tab-checklist");
+          }
+          document.getElementById("checklistSearch").value = q;
+          this.renderChecklist();
+        }
       },
       openTokenModal() {
         const redirectUri = AppAuth.getRedirectUri();
@@ -2768,32 +3414,32 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
         const profile = (document.getElementById("scopeSelect") && document.getElementById("scopeSelect").value) || "full_discovery";
         const plan = AppAuth.computeScopeTierPlan(profile);
         const roBadge = plan.meta.readOnly
-          ? `<span style="background:rgba(16,185,129,0.18);color:#34d399;border:1px solid #059669;padding:2px 8px;border-radius:12px;font-weight:700;font-size:11px;">✓ 100% READ-ONLY (${plan.targetScopes.length} Scopes)</span>`
-          : `<span style="background:rgba(245,158,11,0.18);color:#fbbf24;border:1px solid #d97706;padding:2px 8px;border-radius:12px;font-weight:700;font-size:11px;">⚠️ STEP-UP REVOCATION MODE (${plan.targetScopes.length} Scopes)</span>`;
+          ? `<span style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;padding:2px 8px;border-radius:12px;font-weight:700;font-size:11px;">✓ %100 SALT-OKUNUR / READ-ONLY (${plan.targetScopes.length} Yetki)</span>`
+          : `<span style="background:#fffbeb;color:#b45309;border:1px solid #fcd34d;padding:2px 8px;border-radius:12px;font-weight:700;font-size:11px;">⚠️ STEP-UP YETKİ KALDIRMA MODU (${plan.targetScopes.length} Yetki)</span>`;
         const nextBtn = plan.nextTier
-          ? `<button class="secondary" style="padding:4px 10px;font-size:11.5px;" onclick="AppAuth.stepUpToNextTier('${plan.nextTier.profileKey}')">⬆️ Step-Up to Level ${plan.nextTier.meta.level} (+${plan.nextTier.deltaScopes.length} Extra Scopes)</button>`
+          ? `<button class="secondary" style="padding:4px 10px;font-size:11.5px;" onclick="AppAuth.stepUpToNextTier('${plan.nextTier.profileKey}')">⬆️ Seviye ${plan.nextTier.meta.level}'e Yükselt (+${plan.nextTier.deltaScopes.length} Ek Yetki)</button>`
           : "";
         el.innerHTML = `
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             ${roBadge}
-            <strong style="color:#93c5fd;">${plan.meta.titleTr}:</strong>
-            <span style="color:#cbd5e1;font-family:monospace;font-size:11px;">${plan.targetScopes.join(", ")}</span>
+            <strong style="color:#111827;">${plan.meta.titleTr}:</strong>
+            <span style="color:#4b5563;font-family:monospace;font-size:11px;">${plan.targetScopes.join(", ")}</span>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
             ${nextBtn}
-            <button class="secondary" style="padding:4px 10px;font-size:11.5px;" onclick="AppAuth.openPreEntraScopeModal('inspect')">📋 Full Scope Details</button>
+            <button class="secondary" style="padding:4px 10px;font-size:11.5px;" onclick="AppAuth.openPreEntraScopeModal('inspect')">📋 Tüm Yetki Detayları</button>
           </div>
         `;
       },
       renderPreEntraScopeModal(profileKey) {
         const plan = AppAuth.computeScopeTierPlan(profileKey);
         const roTag = plan.meta.readOnly
-          ? `<span style="background:rgba(16,185,129,0.2);color:#34d399;border:1px solid #10b981;padding:3px 9px;border-radius:12px;font-weight:700;font-size:11.5px;">✓ STRICT 100% READ-ONLY ACCESS (SALT-OKUNUR)</span>`
-          : `<span style="background:rgba(245,158,11,0.2);color:#fbbf24;border:1px solid #f59e0b;padding:3px 9px;border-radius:12px;font-weight:700;font-size:11.5px;">⚠️ STEP-UP REVOCATION (INCLUDES GRANT DELETION)</span>`;
+          ? `<span style="background:#ecfdf5;color:#047857;border:1px solid #10b981;padding:3px 9px;border-radius:12px;font-weight:700;font-size:11.5px;">✓ %100 SALT-OKUNUR ERİŞİM (READ-ONLY)</span>`
+          : `<span style="background:#fffbeb;color:#b45309;border:1px solid #f59e0b;padding:3px 9px;border-radius:12px;font-weight:700;font-size:11.5px;">⚠️ STEP-UP YETKİ KALDIRMA (REVOKE)</span>`;
 
         document.getElementById("modalScopeTierSummary").innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-            <div><strong>${plan.meta.title}</strong><br><span style="color:var(--muted);">${plan.meta.summary}</span></div>
+            <div><strong style="color:#111827;">${plan.meta.titleTr}</strong><br><span style="color:var(--muted);">${plan.meta.summary}</span></div>
             ${roTag}
           </div>
         `;
@@ -2802,41 +3448,41 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
         let deltaHtml = "";
         if (APP_STATE.sessionInfo && plan.additionalNeeded.length > 0) {
           deltaHtml += `
-            <div style="background:rgba(245,158,11,0.14);border:1px solid #f59e0b;border-radius:8px;padding:10px 14px;margin-bottom:8px;font-size:12.5px;">
-              <div style="font-weight:700;color:#fbbf24;margin-bottom:4px;">⚡ Step-Up Authorization Required for Selected Level (+${plan.additionalNeeded.length} Additional Permissions / Gereken Ek Yetkiler):</div>
-              <div style="font-family:monospace;color:#fde68a;">${plan.additionalNeeded.join(", ")}</div>
+            <div style="background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;padding:10px 14px;margin-bottom:8px;font-size:12.5px;">
+              <div style="font-weight:700;color:#b45309;margin-bottom:4px;">⚡ Seçili Seviye İçin Gereken Ek Yetkiler (+${plan.additionalNeeded.length} Ek Yetki):</div>
+              <div style="font-family:monospace;color:#92400e;font-weight:600;">${plan.additionalNeeded.join(", ")}</div>
             </div>`;
         }
         if (plan.nextTier) {
           deltaHtml += `
-            <div style="background:rgba(37,99,235,0.12);border:1px solid #3b82f6;border-radius:8px;padding:10px 14px;font-size:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div style="background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;padding:10px 14px;font-size:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
               <div>
-                <div style="font-weight:700;color:#93c5fd;">⬆️ Next Higher Level (${plan.nextTier.meta.titleTr}) Requires +${plan.nextTier.deltaScopes.length} Additional Scope(s) (Üst Seviye Ek Yetkileri):</div>
-                <div style="font-family:monospace;color:#cbd5e1;margin-top:3px;">${plan.nextTier.deltaScopes.join(", ")}</div>
+                <div style="font-weight:700;color:#1e40af;">⬆️ Bir Üst Seviye (${plan.nextTier.meta.titleTr}) İçin Gereken Ek Yetkiler (+${plan.nextTier.deltaScopes.length} Yetki):</div>
+                <div style="font-family:monospace;color:#1e3a8a;margin-top:3px;font-weight:600;">${plan.nextTier.deltaScopes.join(", ")}</div>
               </div>
-              <button class="purple" style="padding:6px 12px;font-size:12px;" onclick="AppAuth.stepUpToNextTier('${plan.nextTier.profileKey}')">Switch to Level ${plan.nextTier.meta.level} &amp; Request Additional Scopes</button>
+              <button class="purple" style="padding:6px 12px;font-size:12px;" onclick="AppAuth.stepUpToNextTier('${plan.nextTier.profileKey}')">Seviye ${plan.nextTier.meta.level}'e Geç &amp; Ek Yetki İste</button>
             </div>`;
         }
         deltaBox.innerHTML = deltaHtml;
 
         document.getElementById("modalScopeTableTitle").textContent =
-          `Permissions to be Requested in Microsoft Entra for Level ${plan.meta.level} (${plan.targetScopes.length} Scopes):`;
+          `Seviye ${plan.meta.level} İçin Microsoft Entra'dan Alınacak Yetkiler (${plan.targetScopes.length} Scope):`;
 
         const grantedSet = new Set(plan.alreadyGranted);
         document.getElementById("modalScopeTableBody").innerHTML = plan.targetDetails.map(d => {
           const isGranted = grantedSet.has(d.scope);
           const statusBadge = isGranted
-            ? `<span style="color:#34d399;font-weight:700;">✓ Already Granted</span>`
-            : `<span style="color:#60a5fa;font-weight:700;">+ To Be Requested (Alınacak Yetki)</span>`;
-          const accessColor = d.access === "Read-Only" ? "#34d399" : "#fbbf24";
+            ? `<span style="color:#047857;font-weight:700;">✓ Mevcut (Onaylı)</span>`
+            : `<span style="color:#1a73e8;font-weight:700;">+ Alınacak Yetki</span>`;
+          const accessColor = d.access === "Read-Only" ? "#047857" : "#b45309";
           return `
             <tr>
-              <td style="font-family:monospace;font-weight:700;color:#f8fafc;">${d.scope}</td>
+              <td style="font-family:monospace;font-weight:700;color:#111827;">${d.scope}</td>
               <td><span style="color:${accessColor};font-weight:700;">${d.access}</span><div style="font-size:11px;color:var(--muted);">${d.category || ""}</div></td>
               <td>${statusBadge}</td>
               <td>
-                <div style="color:#e2e8f0;">${d.purpose}</div>
-                <div style="font-size:11.5px;color:#93c5fd;margin-top:2px;">TR: ${d.purposeTr || d.purpose}</div>
+                <div style="color:#111827;font-weight:500;">${d.purposeTr || d.purpose}</div>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">EN: ${d.purpose}</div>
               </td>
             </tr>`;
         }).join("");
@@ -2845,18 +3491,18 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
         const titleEl = document.getElementById("dataWipeModalTitle");
         const msgEl = document.getElementById("dataWipeModalMessage");
         if (afterRevoke) {
-          titleEl.textContent = "✅ Entra Permissions Revoked — Wipe Screen Data Now? (Verileri Ekrandan Sil)";
+          titleEl.textContent = "✅ Entra Yetkileri Kaldırıldı — Ekrandaki Veriler Silinsin mi?";
           msgEl.innerHTML = `
-            <div style="background:rgba(16,185,129,0.15);border:1px solid #10b981;border-radius:8px;padding:10px 12px;margin-bottom:10px;color:#ecfdf5;">
-              <strong>Step 1 Complete:</strong> OAuth2 permissions and active bearer tokens have been revoked.
+            <div style="background:#ecfdf5;border:1px solid #10b981;border-radius:8px;padding:10px 12px;margin-bottom:10px;color:#065f46;">
+              <strong>Adım 1 Tamamlandı:</strong> Microsoft Entra üzerindeki OAuth2 izinleri ve aktif erişim token'ı kaldırıldı.
             </div>
-            <div><strong>Step 2 Confirmation:</strong> Would you like to wipe all discovered tenant data (users, groups, members, checklist answers, and wave plans) from the screen and browser memory now? If you forgot to export your reports, use the export buttons below first, then click <strong>"Confirm &amp; Wipe All Data from Screen Now"</strong>.</div>
+            <div><strong>Adım 2 Onayı:</strong> Keşfedilen tüm tenant verilerini (kullanıcı listesi, gruplar, üyeler, kontrol listesi yanıtları ve göç planı) ekrandan ve tarayıcı belleğinden şimdi silmek ister misiniz? Raporları henüz indirmediyseniz aşağıdaki butonlarla önce dışa aktarabilir, ardından <strong>"Onayla ve Tüm Verileri Ekrandan Sil"</strong> butonuna tıklayabilirsiniz.</div>
           `;
         } else {
-          titleEl.textContent = "🧹 Wipe Discovered Data from Screen & Browser Memory (Verileri Ekrandan Sil)";
+          titleEl.textContent = "🧹 Verileri Ekrandan ve Tarayıcı Belleğinden Sil";
           msgEl.innerHTML = `
-            <div>You can sanitize and remove all discovered tenant data from the screen and browser memory either <strong>before</strong> or <strong>after</strong> revoking Entra permissions.</div>
-            <div style="margin-top:6px;color:#fcd34d;">If you haven't exported your deliverables yet, download them below before confirming the screen wipe.</div>
+            <div>Keşfedilen tüm müşteri verilerini yetki kaldırma (Revoke) işleminden <strong>önce</strong> veya <strong>sonra</strong> ekrandan ve bellekten tamamen temizleyebilirsiniz.</div>
+            <div style="margin-top:6px;color:#b45309;font-weight:600;">Raporlarınızı henüz dışa aktarmadıysanız, silme işlemini onaylamadan önce aşağıdan indirebilirsiniz.</div>
           `;
         }
         document.getElementById("dataWipeModal").classList.add("open");
@@ -2877,25 +3523,29 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
         } catch (e) {}
 
         const wipedBanner = `
-          <div style="background:rgba(16,185,129,0.12);border:1px solid #10b981;border-radius:10px;padding:20px;text-align:center;">
-            <div style="font-size:17px;font-weight:700;color:#34d399;margin-bottom:6px;">🔒 All Tenant Data Purged from Screen &amp; Browser Memory (Veriler Ekrandan ve Bellekten Silindi)</div>
-            <div style="font-size:13px;color:#cbd5e1;">Sanitized at <code>${wipedAt}</code> &bull; In-Memory Users: <strong>0</strong> &bull; Groups/Teams: <strong>0</strong> &bull; Checklist Rows: <strong>0</strong> &bull; Active Tokens: <strong>${APP_STATE.accessToken ? "1 (Active — Click Revoke Permissions to remove)" : "0 (Revoked)"}</strong></div>
+          <div style="background:#ecfdf5;border:1px solid #10b981;border-radius:10px;padding:20px;text-align:center;">
+            <div style="font-size:16px;font-weight:700;color:#047857;margin-bottom:6px;">🔒 Tüm Tenant Verileri Ekrandan ve Bellekten Silindi (Screen &amp; Memory Sanitized)</div>
+            <div style="font-size:13px;color:#065f46;">Temizlenme Zamanı: <code>${wipedAt}</code> &bull; Bellekteki Kullanıcı: <strong>0</strong> &bull; Grup/Teams: <strong>0</strong> &bull; Kontrol Listesi: <strong>0</strong> &bull; Aktif Token: <strong>${APP_STATE.accessToken ? "1 (Aktif)" : "0 (Kaldırıldı)"}</strong></div>
           </div>`;
 
-        ["kpiGrid", "usersKpiGrid", "groupsKpiGrid", "etaSummaryCards", "risksContainer", "dnsContainer"].forEach(id => {
+        ["kpiGrid", "usersKpiGrid", "groupsKpiGrid", "etaSummaryCards", "risksContainer", "dnsContainer", "portalTenantAnnouncementBox", "portalLocationCard", "portalThroughputCard"].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.innerHTML = wipedBanner;
         });
+        ["wsGmailStat", "wsDriveStat", "wsMeetStat", "wsCalendarStat"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = "Silindi (0)";
+        });
         ["checklistBody", "usersBody", "groupsBody", "wavesBody"].forEach(id => {
           const el = document.getElementById(id);
-          if (el) el.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:24px;color:#34d399;font-weight:600;">🔒 Screen &amp; Browser Memory Sanitized at ${wipedAt} (0 records in memory).</td></tr>`;
+          if (el) el.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:24px;color:#047857;font-weight:600;">🔒 Veriler ${wipedAt} itibarıyla ekrandan ve bellekten temizlendi (0 kayıt).</td></tr>`;
         });
         const secBox = document.getElementById("securityStatusContainer");
         if (secBox) {
           secBox.innerHTML = wipedBanner + (APP_STATE.permissionReceipt ? `<pre class="codebox" style="margin-top:12px;">${JSON.stringify(APP_STATE.permissionReceipt, null, 2)}</pre>` : "");
         }
         this.closeDataWipeModal();
-        this.setProgress(1.0, `All tenant data wiped from screen and browser memory at ${wipedAt}.`);
+        this.setProgress(1.0, `Tüm tenant verileri ${wipedAt} itibarıyla ekrandan ve bellekten silindi.`);
       },
       openReportBackModal() {
         const b = APP_STATE.bundle || {};
@@ -2939,23 +3589,97 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
         const b = APP_STATE.bundle, p = APP_STATE.migrationPlan;
         if (!b || !p) return;
         const id = b.identity, ex = b.exchange, ft = b.filesTeams, ec = b.endpointCompliance, dns = ex.dnsReport || {};
+        const mbxTotalGb = (ex.totalMailboxBytes / (1024 ** 3)).toFixed(1);
+        const driveTotalGb = ((ft.totalOnedriveBytes + ft.totalSharepointBytes) / (1024 ** 3)).toFixed(1);
 
         // KPI Grid
         document.getElementById("kpiGrid").innerHTML = [
-          { l: "Organization", v: id.organizationName },
-          { l: "Active Users / Licenses", v: `${id.activeMemberUsers.toLocaleString()} / ${id.totalPaidLicenses.toLocaleString()}` },
-          { l: "Identity / SAML Apps", v: `${id.onPremisesSyncEnabled ? "Hybrid AD" : "Cloud"} (${id.samlApps.length} SAML)` },
-          { l: "Mailboxes & Total Size", v: `${ex.totalMailboxes.toLocaleString()} (${(ex.totalMailboxBytes / (1024**3)).toFixed(1)} GB)` },
-          { l: "OneDrive & SharePoint", v: `${((ft.totalOnedriveBytes + ft.totalSharepointBytes) / (1024**3)).toFixed(1)} GB` },
-          { l: "Teams & Channels", v: `${ft.totalTeams} (${ft.totalStandardChannels + ft.totalPrivateChannels} Ch)` },
-          { l: "Email Water-Filling ETA", v: p.emailTotalEta }
-        ].map(k => `<div class="kpi"><div class="lbl">${k.l}</div><div class="val" style="font-size:16px;">${k.v}</div></div>`).join("");
+          { l: "Organizasyon (Tenant)", v: id.organizationName },
+          { l: "Aktif Kullanıcı / Lisans", v: `${id.activeMemberUsers.toLocaleString()} / ${id.totalPaidLicenses.toLocaleString()}` },
+          { l: "Kimlik & SAML SSO", v: `${id.onPremisesSyncEnabled ? "Hybrid AD" : "Cloud"} (${id.samlApps.length} SAML)` },
+          { l: "Posta Kutusu & Boyut", v: `${ex.totalMailboxes.toLocaleString()} (${mbxTotalGb} GB)` },
+          { l: "OneDrive & SharePoint", v: `${driveTotalGb} GB` },
+          { l: "Gruplar & Teams", v: `${(b.groupsUsageInventory || []).length} Grup (${ft.totalTeams} Team)` },
+          { l: "E-Posta Göç Süresi (ETA)", v: p.emailTotalEta }
+        ].map(k => `<div class="kpi"><div class="lbl">${k.l}</div><div class="val" style="font-size:15.5px;">${k.v}</div></div>`).join("");
+
+        // Populate Global IT Portal Anasayfa Widgets
+        const annBox = document.getElementById("portalTenantAnnouncementBox");
+        if (annBox) {
+          annBox.innerHTML = `
+            <div style="width:92px;height:68px;border-radius:8px;background:#f8f9fa;border:1px solid var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;padding:6px;text-align:center;">
+              <div style="font-size:11px;font-weight:800;color:#4285f4;">Google</div>
+              <div style="font-size:11px;font-weight:700;color:#5f6368;">Workspace</div>
+            </div>
+            <div style="flex:1;">
+              <div style="font-size:13.5px;font-weight:700;color:#111827;">${id.organizationName} (${id.defaultDomain}) — Göç Hazırlık Analizi</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:4px;line-height:1.45;">
+                ${id.activeMemberUsers} aktif kullanıcı, ${(b.groupsUsageInventory || []).length} grup/Teams ve ${APP_STATE.checklistRows.length} kontrol listesi sorusu otomatik analiz edildi.
+              </div>
+              <div style="font-size:11px;color:#9ca3af;margin-top:6px;">📅 ${b.collectedAtIso} &bull; ${APP_STATE.findings.length} Mimari Bulgu</div>
+            </div>
+          `;
+        }
+        const gStat = document.getElementById("wsGmailStat");
+        if (gStat) gStat.textContent = `${ex.totalMailboxes} Kutu (${mbxTotalGb} GB)`;
+        const dStat = document.getElementById("wsDriveStat");
+        if (dStat) dStat.textContent = `${driveTotalGb} GB (${ft.totalOnedriveAccounts} OD / ${ft.totalSharepointSites} SP)`;
+        const mStat = document.getElementById("wsMeetStat");
+        if (mStat) mStat.textContent = `${ft.totalTeams} Team (${(b.groupsUsageInventory || []).length} Grup)`;
+        const cStat = document.getElementById("wsCalendarStat");
+        if (cStat) cStat.textContent = `${(ex.meetingRooms || []).length} Toplantı Odası`;
+
+        const locCard = document.getElementById("portalLocationCard");
+        if (locCard) {
+          const topLoc = Object.keys(id.officeLocations || {})[0] || "İstanbul / Global HQ";
+          locCard.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div style="width:42px;height:42px;border-radius:50%;background:var(--brand-red-soft);color:var(--brand-red);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;">
+                  ${id.countryLetterCode || "TR"}
+                </div>
+                <div>
+                  <div style="font-size:14px;font-weight:700;color:#111827;">${topLoc}</div>
+                  <div style="font-size:12px;color:var(--muted);">${id.onPremisesSyncEnabled ? "Hybrid AD Connect Senkronize" : "Cloud-Native Entra ID"} &bull; ${ex.verifiedDomains.length} Domain</div>
+                </div>
+              </div>
+              <span style="font-size:11.5px;color:var(--brand-red);font-weight:700;cursor:pointer;" onclick="UI.switchTab('tab-dns')">🌐 DNS &amp; Mailflow</span>
+            </div>
+          `;
+        }
+
+        const tpCard = document.getElementById("portalThroughputCard");
+        if (tpCard) {
+          tpCard.innerHTML = `
+            <div class="portal-card-header" style="margin-bottom:10px;">
+              <h3 class="portal-card-title">Birim Hacim &amp; Tahmini Göç Süreleri (ETA)</h3>
+              <span style="font-size:11px;color:var(--muted);font-weight:700;">GWS WATER-FILLING</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;padding-top:4px;">
+              <div>
+                <div style="font-size:11.5px;font-weight:700;color:#374151;">Exchange Mail</div>
+                <div style="font-size:13.5px;font-weight:800;color:#111827;margin-top:3px;">${mbxTotalGb} GB</div>
+                <div style="font-size:11.5px;color:#047857;font-weight:700;margin-top:2px;">⏱ ${p.emailTotalEta}</div>
+              </div>
+              <div>
+                <div style="font-size:11.5px;font-weight:700;color:#374151;">OneDrive &amp; SP</div>
+                <div style="font-size:13.5px;font-weight:800;color:#111827;margin-top:3px;">${driveTotalGb} GB</div>
+                <div style="font-size:11.5px;color:#047857;font-weight:700;margin-top:2px;">⏱ ${p.onedriveTotalEta}</div>
+              </div>
+              <div>
+                <div style="font-size:11.5px;font-weight:700;color:#374151;">Teams &amp; Gruplar</div>
+                <div style="font-size:13.5px;font-weight:800;color:#111827;margin-top:3px;">${(b.groupsUsageInventory || []).length} Grup</div>
+                <div style="font-size:11.5px;color:#047857;font-weight:700;margin-top:2px;">⏱ ${p.teamsTotalEta}</div>
+              </div>
+            </div>
+          `;
+        }
 
         // Section Filter
         const secSelect = document.getElementById("checklistSectionFilter");
         const curVal = secSelect.value || "ALL";
         const sections = Array.from(new Set(APP_STATE.checklistRows.map(r => r.section)));
-        secSelect.innerHTML = `<option value="ALL">All ${sections.length} Sections (${APP_STATE.checklistRows.length} Questions)</option>` +
+        secSelect.innerHTML = `<option value="ALL">Tüm ${sections.length} Bölüm (${APP_STATE.checklistRows.length} Soru)</option>` +
           sections.map(s => `<option value="${s}">${s}</option>`).join("");
         secSelect.value = sections.includes(curVal) ? curVal : "ALL";
 
@@ -2980,28 +3704,28 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
             <td>${w.count.toLocaleString()}</td>
             <td>${w.items.toLocaleString()}</td>
             <td>${w.gb} GB</td>
-            <td style="color:#34d399;font-weight:700;">${w.etaFormatted}</td>
+            <td style="color:#047857;font-weight:700;">${w.etaFormatted}</td>
             <td style="color:var(--muted);">${w.notes}</td>
           </tr>`).join("");
 
         // Risks
         document.getElementById("risksContainer").innerHTML = APP_STATE.findings.map(f => {
-          const col = f.severity === "HIGH" ? "#ef4444" : f.severity === "MEDIUM" ? "#f59e0b" : "#3b82f6";
-          return `<div style="background:var(--card-alt);border-left:4px solid ${col};padding:14px 16px;border-radius:8px;margin-bottom:10px;">
+          const col = f.severity === "HIGH" ? "#dc2626" : f.severity === "MEDIUM" ? "#d97706" : "#1a73e8";
+          return `<div style="background:var(--card-alt);border-left:4px solid ${col};padding:14px 16px;border-radius:8px;margin-bottom:10px;border-top:1px solid var(--border);border-right:1px solid var(--border);border-bottom:1px solid var(--border);">
             <div style="font-size:14px;font-weight:700;color:${col};">[${f.severity}] ${f.category}: ${f.title}</div>
-            <div style="font-size:12.5px;color:var(--muted);margin:5px 0;"><strong>Discovered Telemetry:</strong> ${f.discoveredState}</div>
-            <div style="font-size:13px;"><strong>Google Workspace Action:</strong> ${f.recommendation}</div>
+            <div style="font-size:12.5px;color:var(--muted);margin:5px 0;"><strong>Keşfedilen Durum:</strong> ${f.discoveredState}</div>
+            <div style="font-size:13px;color:#111827;"><strong>Google Workspace Önerisi:</strong> ${f.recommendation}</div>
           </div>`;
         }).join("");
 
         // DNS & Raw Inventory
         document.getElementById("dnsContainer").innerHTML = `
           <div class="kpi" style="margin-bottom:14px;">
-            <div class="lbl">Inferred Mailflow Topology</div>
-            <div class="val" style="font-size:15px;color:#34d399;">${dns.inferredMailflowDiagram || "Direct EOP"}</div>
+            <div class="lbl">Keşfedilen Mailflow Topolojisi</div>
+            <div class="val" style="font-size:15px;color:#047857;">${dns.inferredMailflowDiagram || "Direct EOP"}</div>
           </div>
           <table>
-            <thead><tr><th>Verified Domain</th><th>Auth Type</th><th>MX Records</th><th>SPF Record</th><th>DMARC Policy</th><th>Detected Gateways &amp; SaaS</th></tr></thead>
+            <thead><tr><th>Doğrulanmış Domain</th><th>Kimlik Doğrulama</th><th>MX Kayıtları</th><th>SPF Kaydı</th><th>DMARC Politikası</th><th>Tespit Edilen Gateway &amp; SaaS</th></tr></thead>
             <tbody>
               ${(dns.domains || []).map(d => `<tr>
                 <td><strong>${d.domain}</strong></td>
@@ -3023,12 +3747,12 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
           .filter(({ r }) => (sec === "ALL" || r.section === sec) && (!q || `${r.section} ${r.question} ${r.col2} ${r.col3} ${r.gwsRecommendation}`.toLowerCase().includes(q)))
           .map(({ r, idx }) => `
             <tr>
-              <td style="font-weight:600;color:#93c5fd;">${r.section}</td>
-              <td>${r.question}</td>
-              <td contenteditable="true" onblur="APP_STATE.checklistRows[${idx}].col2=this.innerText.trim()" style="font-weight:600;color:${r.col2 === 'Yes' ? '#34d399' : '#f8fafc'};">${r.col2}</td>
-              <td contenteditable="true" onblur="APP_STATE.checklistRows[${idx}].col3=this.innerText.trim()">${r.col3}${r.col4 ? `<div style='color:var(--muted);font-size:11.5px;margin-top:3px;'>${r.col4}</div>` : ""}</td>
+              <td style="font-weight:700;color:var(--brand-red);">${r.section}</td>
+              <td style="color:#111827;font-weight:500;">${r.question}</td>
+              <td contenteditable="true" onblur="APP_STATE.checklistRows[${idx}].col2=this.innerText.trim()" style="font-weight:700;color:${r.col2 === 'Yes' ? '#047857' : '#111827'};">${r.col2}</td>
+              <td contenteditable="true" onblur="APP_STATE.checklistRows[${idx}].col3=this.innerText.trim()" style="color:#1f2937;">${r.col3}${r.col4 ? `<div style='color:var(--muted);font-size:11.5px;margin-top:3px;'>${r.col4}</div>` : ""}</td>
               <td>
-                <div style="color:#cbd5e1;">${r.gwsRecommendation}</div>
+                <div style="color:#374151;">${r.gwsRecommendation}</div>
                 <div style="font-size:11px;color:var(--muted);margin-top:3px;">${r.source} &bull; <code>${r.endpoint}</code></div>
               </td>
             </tr>`).join("");
@@ -3043,17 +3767,17 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
         const withTeams = users.filter(u => (u.teamsCount || 0) > 0).length;
 
         document.getElementById("usersKpiGrid").innerHTML = [
-          { l: "Total Users in Inventory", v: users.length.toLocaleString() },
-          { l: "Total Mailbox Usage", v: `${totalMbxGb} GB` },
-          { l: "Total OneDrive Usage", v: `${totalOdGb} GB` },
-          { l: "Combined User Storage", v: `${totalCombinedGb} GB` },
-          { l: "Users in Teams / Groups", v: `${withTeams.toLocaleString()} / ${users.length.toLocaleString()}` }
+          { l: "Toplam Kullanıcı", v: users.length.toLocaleString() },
+          { l: "Toplam Mailbox Kullanımı", v: `${totalMbxGb} GB` },
+          { l: "Toplam OneDrive Kullanımı", v: `${totalOdGb} GB` },
+          { l: "Toplam Kullanıcı Depolama", v: `${totalCombinedGb} GB` },
+          { l: "Grup / Teams Üyesi Kullanıcılar", v: `${withTeams.toLocaleString()} / ${users.length.toLocaleString()}` }
         ].map(k => `<div class="kpi"><div class="lbl">${k.l}</div><div class="val" style="font-size:17px;">${k.v}</div></div>`).join("");
 
         const deptSel = document.getElementById("usersDeptFilter");
         const curDept = deptSel.value || "ALL";
         const depts = Array.from(new Set(users.map(u => u.department).filter(Boolean))).sort();
-        deptSel.innerHTML = `<option value="ALL">All Departments (${depts.length})</option>` + depts.map(d => `<option value="${d}">${d}</option>`).join("");
+        deptSel.innerHTML = `<option value="ALL">Tüm Departmanlar (${depts.length})</option>` + depts.map(d => `<option value="${d}">${d}</option>`).join("");
         deptSel.value = depts.includes(curDept) ? curDept : "ALL";
 
         const q = (document.getElementById("usersSearch").value || "").toLowerCase();
@@ -3077,29 +3801,29 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
         });
 
         document.getElementById("usersBody").innerHTML = filtered.slice(0, 500).map(u => {
-          const grpPreview = (u.memberOfGroups || []).slice(0, 4).join(", ") + ((u.memberOfGroups || []).length > 4 ? ` (+${u.memberOfGroups.length - 4} more)` : "");
+          const grpPreview = (u.memberOfGroups || []).slice(0, 4).join(", ") + ((u.memberOfGroups || []).length > 4 ? ` (+${u.memberOfGroups.length - 4} diğer)` : "");
           return `
             <tr>
               <td>
-                <div style="font-weight:700;color:#f8fafc;">${u.displayName}</div>
-                <div style="font-family:monospace;font-size:11.5px;color:#93c5fd;">${u.userPrincipalName}</div>
+                <div style="font-weight:700;color:#111827;">${u.displayName}</div>
+                <div style="font-family:monospace;font-size:11.5px;color:#1a73e8;">${u.userPrincipalName}</div>
               </td>
               <td>${u.department}</td>
               <td>
-                <span style="color:${u.accountStatus === 'Active Member' ? '#34d399' : '#fbbf24'};font-weight:600;">${u.accountStatus}</span>
+                <span style="color:${u.accountStatus === 'Active Member' ? '#047857' : '#b45309'};font-weight:700;">${u.accountStatus}</span>
                 <div style="font-size:11px;color:var(--muted);">${u.syncType}</div>
               </td>
-              <td style="font-size:12px;">${u.assignedLicenses}</td>
-              <td><span style="color:${u.mfaStatus.includes('Passwordless') ? '#34d399' : '#cbd5e1'};font-weight:600;">${u.mfaStatus}</span></td>
+              <td style="font-size:12px;color:#374151;">${u.assignedLicenses}</td>
+              <td><span style="color:${u.mfaStatus.includes('Passwordless') ? '#047857' : '#374151'};font-weight:600;">${u.mfaStatus}</span></td>
               <td>
-                <strong>${u.mailboxStorageGb} GB</strong> (${(u.mailboxItemCount || 0).toLocaleString()} items)
-                ${u.hasArchive ? `<div style="font-size:11px;color:#f59e0b;">+ In-Place Archive</div>` : ""}
+                <strong>${u.mailboxStorageGb} GB</strong> (${(u.mailboxItemCount || 0).toLocaleString()} öğe)
+                ${u.hasArchive ? `<div style="font-size:11px;color:#b45309;font-weight:600;">+ In-Place Archive</div>` : ""}
               </td>
-              <td><strong>${u.onedriveStorageGb} GB</strong> (${(u.onedriveFileCount || 0).toLocaleString()} files)</td>
-              <td style="font-weight:700;color:#60a5fa;font-size:13.5px;">${u.totalStorageGb} GB</td>
+              <td><strong>${u.onedriveStorageGb} GB</strong> (${(u.onedriveFileCount || 0).toLocaleString()} dosya)</td>
+              <td style="font-weight:800;color:var(--brand-red);font-size:13.5px;">${u.totalStorageGb} GB</td>
               <td>
-                <div style="font-weight:600;color:#a78bfa;">${u.groupsCount} Groups (${u.teamsCount} Teams)</div>
-                <div style="font-size:11px;color:var(--muted);margin-top:2px;">${grpPreview || "None"}</div>
+                <div style="font-weight:700;color:#6d28d9;">${u.groupsCount} Grup (${u.teamsCount} Team)</div>
+                <div style="font-size:11px;color:var(--muted);margin-top:2px;">${grpPreview || "Yok"}</div>
               </td>
             </tr>`;
         }).join("");
@@ -3115,12 +3839,12 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
         const totalGrpSpGb = groups.reduce((s, g) => s + (g.sharepointStorageGb || 0), 0).toFixed(1);
 
         document.getElementById("groupsKpiGrid").innerHTML = [
-          { l: "Total Groups & Teams", v: groups.length.toLocaleString() },
-          { l: "Microsoft Teams", v: teamsCnt.toLocaleString() },
-          { l: "M365 Unified Groups", v: m365Cnt.toLocaleString() },
-          { l: "Distribution Lists", v: dlCnt.toLocaleString() },
-          { l: "Dynamic & Security Groups", v: dynSecCnt.toLocaleString() },
-          { l: "Group/Team SharePoint Storage", v: `${totalGrpSpGb} GB` }
+          { l: "Toplam Grup & Teams", v: groups.length.toLocaleString() },
+          { l: "Microsoft Teams Grupları", v: teamsCnt.toLocaleString() },
+          { l: "M365 Unified Gruplar", v: m365Cnt.toLocaleString() },
+          { l: "Dağıtım Listeleri (DL)", v: dlCnt.toLocaleString() },
+          { l: "Dinamik & Güvenlik Grupları", v: dynSecCnt.toLocaleString() },
+          { l: "Grup/Team SharePoint Boyutu", v: `${totalGrpSpGb} GB` }
         ].map(k => `<div class="kpi"><div class="lbl">${k.l}</div><div class="val" style="font-size:17px;">${k.v}</div></div>`).join("");
 
         const q = (document.getElementById("groupsSearch").value || "").toLowerCase();
@@ -3133,36 +3857,36 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
         });
 
         document.getElementById("groupsBody").innerHTML = filtered.map(g => {
-          const typeColor = g.isTeam ? "#60a5fa" : (g.groupType === "M365 Unified Group" ? "#34d399" : (g.groupType === "Distribution List" ? "#fbbf24" : "#a78bfa"));
+          const typeColor = g.isTeam ? "#1a73e8" : (g.groupType === "M365 Unified Group" ? "#047857" : (g.groupType === "Distribution List" ? "#b45309" : "#6d28d9"));
           const memsList = g.memberUpns || [];
           const memsPreview = memsList.slice(0, 6).join(", ");
           const memsRest = memsList.length > 6
-            ? `<details style="margin-top:4px;"><summary style="cursor:pointer;color:#60a5fa;font-size:11.5px;font-weight:600;">Show all ${memsList.length} member UPNs</summary><div style="font-family:monospace;font-size:11px;color:#cbd5e1;margin-top:4px;word-break:break-all;">${memsList.join(", ")}</div></details>`
+            ? `<details style="margin-top:4px;"><summary style="cursor:pointer;color:var(--brand-red);font-size:11.5px;font-weight:700;">Tüm ${memsList.length} üye UPN listesini göster</summary><div style="font-family:monospace;font-size:11px;color:#374151;margin-top:4px;word-break:break-all;">${memsList.join(", ")}</div></details>`
             : "";
           return `
             <tr>
               <td>
-                <div style="font-weight:700;color:#f8fafc;">${g.displayName}</div>
-                <div style="font-family:monospace;font-size:11.5px;color:#93c5fd;">${g.mail}</div>
+                <div style="font-weight:700;color:#111827;">${g.displayName}</div>
+                <div style="font-family:monospace;font-size:11.5px;color:#1a73e8;">${g.mail}</div>
               </td>
               <td>
                 <span style="color:${typeColor};font-weight:700;">${g.groupType}</span>
-                <div style="font-size:11px;color:var(--muted);">Visibility: ${g.visibility}</div>
+                <div style="font-size:11px;color:var(--muted);">Görünürlük: ${g.visibility}</div>
               </td>
               <td>
-                <div style="font-weight:600;">${g.ownersCount} Owner(s)</div>
-                <div style="font-family:monospace;font-size:11px;color:#cbd5e1;">${(g.ownerUpns || []).join("<br>") || "None"}</div>
+                <div style="font-weight:600;color:#111827;">${g.ownersCount} Sahip (Owner)</div>
+                <div style="font-family:monospace;font-size:11px;color:#4b5563;">${(g.ownerUpns || []).join("<br>") || "Yok"}</div>
               </td>
               <td>
-                <div style="font-weight:700;font-size:14px;color:#34d399;">${g.membersCount}</div>
-                ${g.externalMembersCount ? `<div style="font-size:11px;color:#f59e0b;">${g.externalMembersCount} B2B Guests</div>` : `<div style="font-size:11px;color:var(--muted);">Internal</div>`}
+                <div style="font-weight:800;font-size:14px;color:#047857;">${g.membersCount} Üye</div>
+                ${g.externalMembersCount ? `<div style="font-size:11px;color:#b45309;font-weight:600;">${g.externalMembersCount} Dış Misafir (Guest)</div>` : `<div style="font-size:11px;color:var(--muted);">Kurum İçi</div>`}
               </td>
               <td>
-                <div style="font-family:monospace;font-size:11.5px;color:#e2e8f0;">${memsPreview || "No members listed"}</div>
+                <div style="font-family:monospace;font-size:11.5px;color:#1f2937;">${memsPreview || "Üye bulunamadı"}</div>
                 ${memsRest}
               </td>
               <td>
-                <div style="font-size:12px;color:#f8fafc;line-height:1.45;">${g.usageSummary}</div>
+                <div style="font-size:12px;color:#111827;line-height:1.45;">${g.usageSummary}</div>
               </td>
             </tr>`;
         }).join("");

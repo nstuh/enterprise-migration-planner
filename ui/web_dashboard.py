@@ -63,34 +63,35 @@ STATE = _AppState()
 
 
 INDEX_HTML = """<!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
   <meta charset="utf-8">
-  <title>Enterprise Automated Discovery & Google Workspace Migration Planner</title>
+  <title>GLOBAL IT — Enterprise Automated Discovery & Google Workspace Migration Planner</title>
   <style>
     :root {
-      --bg: #0f172a; --card: #1e293b; --border: #334155;
-      --text: #f8fafc; --muted: #94a3b8; --primary: #2563eb;
-      --green: #10b981; --amber: #f59e0b; --red: #ef4444;
+      --bg: #f4f5f7; --card: #ffffff; --border: #e5e7eb;
+      --text: #1f2937; --muted: #6b7280; --primary: #d32f2f;
+      --green: #1e8e3e; --amber: #d97706; --red: #dc2626;
     }
     * { box-sizing: border-box; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
       background: var(--bg); color: var(--text); margin: 0; padding: 20px 28px;
     }
     .topbar {
       background: var(--card); border: 1px solid var(--border);
       border-radius: 12px; padding: 18px 22px; margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(15,23,42,0.04);
     }
     .topbar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-    .topbar-header h1 { font-size: 20px; margin: 0; }
+    .topbar-header h1 { font-size: 18px; margin: 0; color: #111827; }
     .badge-status {
       padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: 600;
-      background: #334155; color: #cbd5e1;
+      background: #f3f4f6; color: #4b5563; border: 1px solid var(--border);
     }
-    .badge-status.connected { background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid #059669; }
+    .badge-status.connected { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
     .mode-switch {
-      display: inline-flex; background: #0f172a; border: 1px solid var(--border);
+      display: inline-flex; background: #f3f4f6; border: 1px solid var(--border);
       border-radius: 8px; padding: 3px; gap: 4px;
     }
     .mode-btn {
@@ -100,7 +101,7 @@ INDEX_HTML = """<!DOCTYPE html>
     .mode-btn.active { background: var(--primary); color: #fff; }
     .controls-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     input, select {
-      background: #0f172a; border: 1px solid var(--border); color: var(--text);
+      background: #ffffff; border: 1px solid #d1d5db; color: var(--text);
       padding: 8px 12px; border-radius: 6px; font-size: 13px;
     }
     button {
@@ -109,38 +110,38 @@ INDEX_HTML = """<!DOCTYPE html>
       cursor: pointer; transition: opacity 0.15s;
     }
     button:hover { opacity: 0.92; }
-    button.teal { background: #0f766e; }
-    button.green { background: #059669; font-size: 14px; padding: 10px 20px; }
-    button.indigo { background: #4f46e5; }
-    button.gray { background: #475569; }
+    button.teal { background: #0d9488; }
+    button.green { background: #1e8e3e; font-size: 14px; padding: 10px 20px; }
+    button.indigo { background: #1a73e8; }
+    button.gray { background: #f3f4f6; color: #374151; border: 1px solid #d1d5db; }
     .progress-box {
       background: var(--card); border: 1px solid var(--border);
       border-radius: 10px; padding: 14px 20px; margin-bottom: 16px;
       display: flex; align-items: center; gap: 16px;
     }
     .progress-bar-outer {
-      flex: 1; height: 10px; background: #0f172a; border-radius: 6px; overflow: hidden;
+      flex: 1; height: 10px; background: #e5e7eb; border-radius: 6px; overflow: hidden;
     }
-    .progress-bar-inner { height: 100%; background: var(--green); width: 0%; transition: width 0.3s; }
+    .progress-bar-inner { height: 100%; background: var(--primary); width: 0%; transition: width 0.3s; }
     .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
     .tab-btn {
       background: var(--card); border: 1px solid var(--border); color: var(--muted);
       padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: 600;
     }
-    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .tab-btn.active { background: #fdecec; color: var(--primary); border-color: #fecaca; font-weight: 700; }
     .panel { display: none; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
     .panel.active { display: block; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
-    th { background: #0f172a; color: #94a3b8; text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
-    td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.45; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; background: #ffffff; }
+    th { background: #f8f9fa; color: #374151; text-align: left; padding: 10px 12px; border-bottom: 2px solid var(--border); }
+    td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.45; color: #1f2937; }
     .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 18px; }
-    .kpi-card { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
-    .kpi-card .k-label { font-size: 11px; text-transform: uppercase; color: var(--muted); }
-    .kpi-card .k-val { font-size: 22px; font-weight: 700; margin-top: 4px; }
-    .kpi-card .k-sub { font-size: 12px; color: #34d399; margin-top: 3px; }
+    .kpi-card { background: #ffffff; border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+    .kpi-card .k-label { font-size: 11px; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+    .kpi-card .k-val { font-size: 22px; font-weight: 800; margin-top: 4px; color: var(--primary); }
+    .kpi-card .k-sub { font-size: 12px; color: #047857; margin-top: 3px; font-weight: 600; }
     .device-banner {
-      display: none; background: rgba(15,118,110,0.25); border: 1px solid #14b8a6;
-      padding: 12px 18px; border-radius: 8px; margin-top: 12px; font-size: 14px;
+      display: none; background: #ecfdf5; border: 1px solid #10b981;
+      padding: 12px 18px; border-radius: 8px; margin-top: 12px; font-size: 14px; color: #065f46;
     }
   </style>
 </head>
@@ -148,6 +149,7 @@ INDEX_HTML = """<!DOCTYPE html>
   <div class="topbar">
     <div class="topbar-header">
       <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;">
+        <div style="font-size:21px;font-weight:800;letter-spacing:0.14em;"><span style="color:#5f6368;">GLOBAL</span><span style="color:#d32f2f;">IT</span></div>
         <h1>Microsoft Entra ID / M365 Tenant Connection</h1>
         <div class="mode-switch">
           <button id="modeSsoBtn" class="mode-btn active" onclick="setAuthMode('sso')">Microsoft Single Sign-On (Interactive)</button>
