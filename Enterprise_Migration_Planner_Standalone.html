@@ -739,6 +739,22 @@
             </div>
           </div>
 
+          <!-- 3-COLUMN SECURITY & PERMISSION INSIGHTS AT THE TOP OF THE PAGE -->
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:14px;">
+            <div style="background:var(--card-alt);border:1px solid var(--border);border-left:4px solid #059669;border-radius:8px;padding:12px 14px;">
+              <div style="font-size:12.5px;font-weight:700;color:#047857;">🔒 1. %100 Salt-Okunur (Zero-Write) Keşif</div>
+              <div style="font-size:12px;color:#374151;margin-top:4px;line-height:1.45;">Tüm keşif seviyeleri (Seviye 1–4) yalnızca <code>*.Read.*</code> yetkisi talep eder; tenant üzerinde hiçbir kullanıcı, grup veya posta kutusu verisini değiştiremez.</div>
+            </div>
+            <div style="background:var(--card-alt);border:1px solid var(--border);border-left:4px solid #1a73e8;border-radius:8px;padding:12px 14px;">
+              <div style="font-size:12.5px;font-weight:700;color:#1a73e8;">⬆️ 2. Kademeli Yetki &amp; Step-Up Şeffaflığı</div>
+              <div style="font-size:12px;color:#374151;margin-top:4px;line-height:1.45;">Microsoft Entra'ya gönderilmeden önce seçilen seviyenin tüm yetkileri ve bir üst seviye için gereken ek yetkiler aşağıda şeffafça listelenir.</div>
+            </div>
+            <div style="background:var(--card-alt);border:1px solid var(--border);border-left:4px solid #6d28d9;border-radius:8px;padding:12px 14px;">
+              <div style="font-size:12.5px;font-weight:700;color:#6d28d9;">🌐 3. Doğrudan Tarayıcı &amp; PKCE S256 Bağlantısı</div>
+              <div style="font-size:12px;color:#374151;margin-top:4px;line-height:1.45;">OAuth2 PKCE akışı doğrudan tarayıcınız ile Microsoft Graph API arasında çalışır; üçüncü parti bir ara sunucuda kimlik bilgisi saklanmaz.</div>
+            </div>
+          </div>
+
           <div class="controls-row">
             <input id="tenantInput" value="organizations" placeholder="Tenant ID veya Domain (varsayılan: organizations)" style="width:175px;" title="Otomatik multi-tenant SSO için 'organizations' bırakın">
             <input id="clientIdInput" value="" placeholder="Multi-Tenant SPA Client ID" style="width:245px;" title="Multi-Tenant SPA App Registration Client ID">
@@ -3605,22 +3621,6 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
         }).join("");
 
         box.innerHTML = `
-          <!-- 3-COLUMN SECURITY & PERMISSION INSIGHTS -->
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:16px;">
-            <div style="background:var(--card-alt);border:1px solid var(--border);border-left:4px solid #059669;border-radius:8px;padding:12px 14px;">
-              <div style="font-size:12.5px;font-weight:700;color:#047857;">🔒 1. %100 Salt-Okunur (Zero-Write) Keşif</div>
-              <div style="font-size:12px;color:#374151;margin-top:4px;line-height:1.45;">Tüm keşif seviyeleri (Seviye 1–4) yalnızca <code>*.Read.*</code> yetkisi talep eder; tenant üzerinde hiçbir kullanıcı, grup veya posta kutusu verisini değiştiremez.</div>
-            </div>
-            <div style="background:var(--card-alt);border:1px solid var(--border);border-left:4px solid #1a73e8;border-radius:8px;padding:12px 14px;">
-              <div style="font-size:12.5px;font-weight:700;color:#1a73e8;">⬆️ 2. Kademeli Yetki &amp; Step-Up Şeffaflığı</div>
-              <div style="font-size:12px;color:#374151;margin-top:4px;line-height:1.45;">Microsoft Entra'ya gönderilmeden önce seçilen seviyenin tüm yetkileri ve bir üst seviye için gereken ek yetkiler aşağıda şeffafça listelenir.</div>
-            </div>
-            <div style="background:var(--card-alt);border:1px solid var(--border);border-left:4px solid #6d28d9;border-radius:8px;padding:12px 14px;">
-              <div style="font-size:12.5px;font-weight:700;color:#6d28d9;">🌐 3. Doğrudan Tarayıcı &amp; PKCE S256 Bağlantısı</div>
-              <div style="font-size:12px;color:#374151;margin-top:4px;line-height:1.45;">OAuth2 PKCE akışı doğrudan tarayıcınız ile Microsoft Graph API arasında çalışır; üçüncü parti bir ara sunucuda kimlik bilgisi saklanmaz.</div>
-            </div>
-          </div>
-
           <!-- 4-TIER READ-ONLY INTERACTIVE SELECTOR CARDS -->
           <div style="margin-bottom:14px;">
             <div style="font-size:13px;font-weight:700;color:#111827;margin-bottom:8px;">Salt-Okunur Keşif Seviyeleri (Seviye 1–4 — Seçmek İçin Tıklayın):</div>
