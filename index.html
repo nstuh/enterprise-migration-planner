@@ -555,7 +555,6 @@
       <div id="authStatusBadge" class="badge-pill">Bağlı Değil (Demo Modu)</div>
       <button class="secondary" style="padding:5px 11px;font-size:11.5px;border-color:#fca5a5;color:#b91c1c;background:#fef2f2;border-radius:16px;" onclick="UI.switchTab('tab-security')" title="Yetkileri Kaldırma (Revoke) ve Veri Silme Sayfasına Git">🛡️ Yetki Kaldır &amp; Veri Sil</button>
       <button class="secondary" id="debugToggleHeaderBtn" style="padding:5px 10px;font-size:11.5px;border-radius:16px;" onclick="UI.toggleDebugBar()" title="Demo ve Debug Araç Çubuğunu Göster / Gizle">🛠️ Debug &amp; Demo</button>
-      <button class="header-icon-btn" title="Alınacak Yetkileri ve Step-Up Seviyelerini İncele" onclick="AppAuth.openPreEntraScopeModal('inspect')">🔔</button>
     </div>
   </header>
 
@@ -788,9 +787,8 @@
               <input type="checkbox" id="adminConsentChk"> Admin Consent İste
             </label>
 
-            <button onclick="AppAuth.openPreEntraScopeModal('popup')">1. Microsoft ile Giriş (Popup)</button>
-            <button class="secondary" onclick="AppAuth.openPreEntraScopeModal('redirect')">Giriş (Redirect)</button>
-            <button class="secondary" onclick="AppAuth.openPreEntraScopeModal('inspect')" title="Entra'ya göndermeden önce alınacak yetkileri ve üst seviye ek yetkileri incele">🔍 Yetkiler &amp; Step-Up</button>
+            <button onclick="AppAuth.signInPopup()">1. Microsoft ile Giriş (Popup)</button>
+            <button class="secondary" onclick="AppAuth.signInRedirect()">Giriş (Redirect)</button>
             <button class="secondary" onclick="UI.openTokenModal()">Token Yapıştır / Kurulum</button>
             <button class="green" id="runScanBtn" onclick="DiscoveryApp.runLiveDiscovery()">2. Otomatik Keşfi Başlat</button>
           </div>
@@ -944,7 +942,7 @@
         <div style="font-size:12.5px;color:var(--muted);">Keşif profillerinden (Seviye 1–4) bağımsız olarak müşteri tenant'ındaki aktif <code>oauth2PermissionGrants</code> izinlerini inceleyin, API üzerinden kaldırın ve CISO sertifikası üretin.</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="secondary" onclick="AppAuth.openPreEntraScopeModal('popup', 'permission_lifecycle')">🔑 1. Yetki Kaldırma İzni Al (Step-Up SSO)</button>
+        <button class="secondary" onclick="AppAuth.signInPopup('permission_lifecycle')">🔑 1. Yetki Kaldırma İzni Al (Step-Up SSO)</button>
         <button class="secondary" onclick="PermissionManager.inspectLiveStatus()">🔍 Aktif Tenant İzinlerini Sorgula</button>
         <button class="red" onclick="PermissionManager.revokeAllPermissions()">🛡️ 2. Tüm Tenant Yetkilerini Kaldır (Revoke) &amp; Sertifika Üret</button>
         <button class="red" style="background:#be123c;" onclick="UI.openDataWipeModal(false)">🧹 3. Ekrandaki Verileri Sil</button>
@@ -962,8 +960,8 @@
           Keşif seviyeleri (Seviye 1–4) %100 salt-okunur olduğu için OAuth2 izinlerini API ile silmez. Otomatik API silme işlemi için yalnızca bu aşamada <code>DelegatedPermissionGrant.ReadWrite.All</code> yetkisi istenir.
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="secondary" style="font-size:11.5px;padding:6px 10px;" onclick="AppAuth.openPreEntraScopeModal('popup', 'permission_lifecycle')">🔑 Yetki Kaldırma İzinlerini İncele &amp; Giriş Yap (Popup)</button>
-          <button class="secondary" style="font-size:11.5px;padding:6px 10px;" onclick="AppAuth.openPreEntraScopeModal('redirect', 'permission_lifecycle')">Giriş (Redirect)</button>
+          <button class="secondary" style="font-size:11.5px;padding:6px 10px;" onclick="AppAuth.signInPopup('permission_lifecycle')">🔑 Yetki Kaldırma İçin Giriş (Popup)</button>
+          <button class="secondary" style="font-size:11.5px;padding:6px 10px;" onclick="AppAuth.signInRedirect('permission_lifecycle')">Giriş (Redirect)</button>
         </div>
       </div>
 
@@ -1002,7 +1000,7 @@
           <span style="font-size:13.5px;font-weight:700;color:#111827;">📋 Yetki Kaldırma &amp; Offboarding İçin Kullanılan Microsoft Graph İzinleri</span>
           <span style="background:#fffbeb;color:#b45309;border:1px solid #fcd34d;padding:2px 9px;border-radius:12px;font-weight:700;font-size:11px;">Keşif Seviyelerinden (1–4) Bağımsız</span>
         </div>
-        <button class="secondary" style="border-color:#f59e0b;color:#92400e;background:#fffbeb;" onclick="AppAuth.openPreEntraScopeModal('popup', 'permission_lifecycle')">🔑 Bu Yetkileri Onayla &amp; Yetki Kaldırma Oturumu Aç</button>
+        <button class="secondary" style="border-color:#f59e0b;color:#92400e;background:#fffbeb;" onclick="AppAuth.signInPopup('permission_lifecycle')">🔑 Bu Yetkilerle Yetki Kaldırma Oturumu Aç (Popup)</button>
       </div>
       <div class="table-scroll">
         <table>
@@ -1048,56 +1046,6 @@
     </div>
   </div>
     </main>
-  </div>
-
-  <!-- MODAL: PRE-ENTRA PERMISSION & STEP-UP CONSENT REVIEW -->
-  <div class="modal-backdrop" id="scopeReviewModal">
-    <div class="modal-card" style="max-width:920px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <div>
-          <h3 style="margin:0;color:#111827;">🔐 Pre-Entra Permission &amp; Execution Tier Review (Alınacak Yetkiler ve Üst Seviye Ek Yetkiler)</h3>
-          <div style="font-size:12px;color:var(--muted);margin-top:3px;">Microsoft Entra ID'ye yönlendirilmeden önce seçili çalıştırma stili için alınacak salt-okunur yetkileri inceleyin.</div>
-        </div>
-        <button class="secondary" onclick="UI.closeScopeReviewModal()">Kapat</button>
-      </div>
-
-      <div id="modalScopeSelectorBox" style="background:var(--card-alt);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:12px;">
-        <label id="modalScopeSelectLabel" style="font-size:12px;color:var(--brand-red);font-weight:700;display:block;margin-bottom:6px;">Çalıştırma Stili / Salt-Okunur Keşif Seviyesi Seçimi (Execution Style):</label>
-        <select id="modalScopeSelect" style="width:100%;font-weight:600;" onchange="AppAuth.syncScopeSelectFromModal(this.value)">
-          <option value="minimal_bootstrap">Seviye 1: Temel Dizin &amp; Kullanıcı Okuma (4 Salt-Okunur Yetki)</option>
-          <option value="core_least_privilege">Seviye 2: Kullanıcı, Grup/Teams Üyeleri &amp; Kullanım Raporları (8 Salt-Okunur Yetki)</option>
-          <option value="standard_workloads">Seviye 3: SharePoint Siteleri, Teams Kanalları &amp; SSO (13 Salt-Okunur Yetki)</option>
-          <option value="full_discovery">Seviye 4: Tam Kapsamlı Kurumsal Keşif (18 Salt-Okunur Yetki — %100 Read-Only)</option>
-        </select>
-        <div id="modalScopeTierSummary" style="margin-top:8px;font-size:12.5px;"></div>
-      </div>
-
-      <!-- STEP-UP DELTA SCOPES BOX -->
-      <div id="modalStepUpDeltaBox" style="margin-bottom:12px;"></div>
-
-      <!-- FULL PERMISSION LIST FOR SELECTED STYLE -->
-      <div style="font-size:12.5px;font-weight:700;color:#111827;margin-bottom:6px;" id="modalScopeTableTitle">Microsoft Entra'dan İstenilecek Yetkiler:</div>
-      <div class="table-scroll" style="max-height:290px;margin-bottom:14px;">
-        <table>
-          <thead>
-            <tr>
-              <th style="width:26%;">Microsoft Graph Yetkisi (Scope)</th>
-              <th style="width:14%;">Erişim Tipi</th>
-              <th style="width:16%;">Durum</th>
-              <th style="width:44%;">Kullanım Amacı &amp; Endpoint (TR / EN)</th>
-            </tr>
-          </thead>
-          <tbody id="modalScopeTableBody"></tbody>
-        </table>
-      </div>
-
-      <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;align-items:center;border-top:1px solid var(--border);padding-top:12px;">
-        <span style="font-size:12px;color:var(--muted);margin-right:auto;">Onayladığınızda yalnızca yukarıdaki listede yer alan yetkiler için Microsoft Entra ekranı açılacaktır.</span>
-        <button class="secondary" onclick="UI.closeScopeReviewModal()">Vazgeç</button>
-        <button class="secondary" onclick="AppAuth.proceedToEntra('redirect')">↗️ Yetkileri Onayla &amp; Giriş Yap (Redirect)</button>
-        <button class="green" id="modalApprovePopupBtn" onclick="AppAuth.proceedToEntra('popup')">✅ Yetkileri Onayla &amp; Entra'ya Devam Et (Popup)</button>
-      </div>
-    </div>
   </div>
 
   <!-- MODAL: SCREEN & MEMORY DATA WIPE CONFIRMATION (BEFORE OR AFTER REVOKE) -->
@@ -1448,52 +1396,13 @@
           nextTier
         };
       },
-      openPreEntraScopeModal(mode = "popup", overrideProfile = null) {
-        APP_STATE.pendingAuthMode = mode;
-        APP_STATE.pendingProfileOverride = overrideProfile;
-        const curProfile = overrideProfile || document.getElementById("scopeSelect").value || "full_discovery";
-        const selEl = document.getElementById("modalScopeSelect");
-        const lblEl = document.getElementById("modalScopeSelectLabel");
-        if (overrideProfile === "permission_lifecycle") {
-          if (selEl) selEl.style.display = "none";
-          if (lblEl) lblEl.style.display = "none";
-        } else {
-          if (selEl) {
-            selEl.style.display = "block";
-            selEl.value = curProfile;
-          }
-          if (lblEl) lblEl.style.display = "block";
-        }
-        UI.renderPreEntraScopeModal(curProfile);
-        document.getElementById("scopeReviewModal").classList.add("open");
-      },
-      syncScopeSelectFromModal(profileKey) {
-        APP_STATE.pendingProfileOverride = null;
-        document.getElementById("scopeSelect").value = profileKey;
-        UI.renderScopePreviewBanner();
-        UI.renderPreEntraScopeModal(profileKey);
-      },
-      stepUpToNextTier(nextProfileKey) {
-        document.getElementById("scopeSelect").value = nextProfileKey;
-        document.getElementById("modalScopeSelect").value = nextProfileKey;
-        UI.renderScopePreviewBanner();
-        UI.renderPreEntraScopeModal(nextProfileKey);
-        document.getElementById("scopeReviewModal").classList.add("open");
-      },
-      async proceedToEntra(mode = "popup") {
-        UI.closeScopeReviewModal();
-        if (mode === "redirect") {
-          await this.signInRedirect();
-        } else {
-          await this.signInPopup();
-        }
-      },
-      async signInPopup() {
+      async signInPopup(overrideProfile = null) {
         if (window.location.protocol === "file:") {
           UI.openTokenModal();
-          alert("Note: Microsoft OAuth2 Popup requires opening this page via https:// (GitHub Pages) or http://localhost. For local file:// testing, use 'Load Realistic Demo Tenant' or paste a Graph Token.");
+          alert("Note: Microsoft OAuth2 Popup requires opening this page via https:// (GitHub Pages) or http://localhost. For local file:// testing, use 'Demo Tenant Yükle' or paste a Graph Token.");
           return;
         }
+        APP_STATE.pendingProfileOverride = overrideProfile;
         const url = await this.buildAuthorizeUrl("popup");
         const w = 520, h = 640;
         const left = (window.screen.width / 2) - (w / 2);
@@ -1501,11 +1410,12 @@
         UI.setProgress(0.05, "Waiting for Microsoft Single Sign-On popup...");
         window.open(url, "MicrosoftEntraSSO", `width=${w},height=${h},top=${top},left=${left}`);
       },
-      async signInRedirect() {
+      async signInRedirect(overrideProfile = null) {
         if (window.location.protocol === "file:") {
           UI.openTokenModal();
           return;
         }
+        APP_STATE.pendingProfileOverride = overrideProfile;
         const url = await this.buildAuthorizeUrl("redirect");
         window.location.href = url;
       },
@@ -3675,7 +3585,7 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
               <span style="font-size:13.5px;font-weight:700;color:#111827;">📋 ${plan.meta.titleTr}</span>
               ${roBadge}
             </div>
-            <button class="green" style="padding:7px 14px;font-size:12.5px;" onclick="AppAuth.openPreEntraScopeModal('popup')">✅ Bu ${plan.targetScopes.length} Yetkiyi Onayla &amp; Microsoft Entra'ya Bağlan</button>
+            <button class="green" style="padding:7px 14px;font-size:12.5px;" onclick="AppAuth.signInPopup()">✅ Bu ${plan.targetScopes.length} Yetkiyle Microsoft Entra'ya Bağlan (Popup)</button>
           </div>
           <div class="table-scroll" style="max-height:420px;">
             <table>
@@ -3693,64 +3603,6 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
             </table>
           </div>
         `;
-      },
-      renderPreEntraScopeModal(profileKey) {
-        const plan = AppAuth.computeScopeTierPlan(profileKey);
-        const roTag = plan.meta.readOnly
-          ? `<span style="background:#ecfdf5;color:#047857;border:1px solid #10b981;padding:3px 9px;border-radius:12px;font-weight:700;font-size:11.5px;">✓ %100 SALT-OKUNUR ERİŞİM (READ-ONLY)</span>`
-          : `<span style="background:#fffbeb;color:#b45309;border:1px solid #f59e0b;padding:3px 9px;border-radius:12px;font-weight:700;font-size:11.5px;">⚠️ STEP-UP YETKİ KALDIRMA (REVOKE)</span>`;
-
-        document.getElementById("modalScopeTierSummary").innerHTML = `
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-            <div><strong style="color:#111827;">${plan.meta.titleTr}</strong><br><span style="color:var(--muted);">${plan.meta.summary}</span></div>
-            ${roTag}
-          </div>
-        `;
-
-        const deltaBox = document.getElementById("modalStepUpDeltaBox");
-        let deltaHtml = "";
-        if (APP_STATE.sessionInfo && plan.additionalNeeded.length > 0) {
-          deltaHtml += `
-            <div style="background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;padding:10px 14px;margin-bottom:8px;font-size:12.5px;">
-              <div style="font-weight:700;color:#b45309;margin-bottom:4px;">⚡ Seçili Seviye İçin Gereken Ek Yetkiler (+${plan.additionalNeeded.length} Ek Yetki):</div>
-              <div style="font-family:monospace;color:#92400e;font-weight:600;">${plan.additionalNeeded.join(", ")}</div>
-            </div>`;
-        }
-        if (plan.nextTier) {
-          deltaHtml += `
-            <div style="background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;padding:10px 14px;font-size:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-              <div>
-                <div style="font-weight:700;color:#1e40af;">⬆️ Bir Üst Seviye (${plan.nextTier.meta.titleTr}) İçin Gereken Ek Yetkiler (+${plan.nextTier.deltaScopes.length} Yetki):</div>
-                <div style="font-family:monospace;color:#1e3a8a;margin-top:3px;font-weight:600;">${plan.nextTier.deltaScopes.join(", ")}</div>
-              </div>
-              <button class="purple" style="padding:6px 12px;font-size:12px;" onclick="AppAuth.stepUpToNextTier('${plan.nextTier.profileKey}')">${this.seviyeDative(plan.nextTier.meta.level)} Geç &amp; Ek Yetki İste</button>
-            </div>`;
-        }
-        deltaBox.innerHTML = deltaHtml;
-
-        document.getElementById("modalScopeTableTitle").textContent =
-          profileKey === "permission_lifecycle"
-            ? `Yetki Kaldırma (Revoke) İşlemi İçin Microsoft Entra'dan Alınacak Yetkiler (${plan.targetScopes.length} Scope):`
-            : `Seviye ${plan.meta.level} İçin Microsoft Entra'dan Alınacak Yetkiler (${plan.targetScopes.length} Scope):`;
-
-        const grantedSet = new Set(plan.alreadyGranted);
-        document.getElementById("modalScopeTableBody").innerHTML = plan.targetDetails.map(d => {
-          const isGranted = grantedSet.has(d.scope);
-          const statusBadge = isGranted
-            ? `<span style="color:#047857;font-weight:700;">✓ Mevcut (Onaylı)</span>`
-            : `<span style="color:#1a73e8;font-weight:700;">+ Alınacak Yetki</span>`;
-          const accessColor = d.access === "Read-Only" ? "#047857" : "#b45309";
-          return `
-            <tr>
-              <td style="font-family:monospace;font-weight:700;color:#111827;">${d.scope}</td>
-              <td><span style="color:${accessColor};font-weight:700;">${d.access}</span><div style="font-size:11px;color:var(--muted);">${d.category || ""}</div></td>
-              <td>${statusBadge}</td>
-              <td>
-                <div style="color:#111827;font-weight:500;">${d.purposeTr || d.purpose}</div>
-                <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">EN: ${d.purpose}</div>
-              </td>
-            </tr>`;
-        }).join("");
       },
       openDataWipeModal(afterRevoke = false) {
         const titleEl = document.getElementById("dataWipeModalTitle");
