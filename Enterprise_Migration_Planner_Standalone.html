@@ -3433,6 +3433,14 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
       closeScopeReviewModal() {
         document.getElementById("scopeReviewModal").classList.remove("open");
       },
+      seviyeDative(level) {
+        const suffixes = { 1: "1'e", 2: "2'ye", 3: "3'e", 4: "4'e", 5: "5'e", 6: "6'ya", 7: "7'ye", 8: "8'e", 9: "9'a", 10: "10'a" };
+        return `Seviye ${suffixes[level] || `${level}'e`}`;
+      },
+      seviyeAccusative(level) {
+        const suffixes = { 1: "1'i", 2: "2'yi", 3: "3'ü", 4: "4'ü", 5: "5'i", 6: "6'yı", 7: "7'yi", 8: "8'i", 9: "9'u", 10: "10'u" };
+        return `Seviye ${suffixes[level] || `${level}'i`}`;
+      },
       renderScopePreviewBanner() {
         const el = document.getElementById("scopePreviewBanner");
         if (!el) return;
@@ -3442,7 +3450,7 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
           ? `<span style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;padding:2px 8px;border-radius:12px;font-weight:700;font-size:11px;">✓ %100 SALT-OKUNUR / READ-ONLY (${plan.targetScopes.length} Yetki)</span>`
           : `<span style="background:#fffbeb;color:#b45309;border:1px solid #fcd34d;padding:2px 8px;border-radius:12px;font-weight:700;font-size:11px;">⚠️ STEP-UP YETKİ KALDIRMA MODU (${plan.targetScopes.length} Yetki)</span>`;
         const nextBtn = plan.nextTier
-          ? `<button class="secondary" style="padding:4px 10px;font-size:11.5px;" onclick="AppAuth.stepUpToNextTier('${plan.nextTier.profileKey}')">⬆️ Seviye ${plan.nextTier.meta.level}'e Yükselt (+${plan.nextTier.deltaScopes.length} Ek Yetki)</button>`
+          ? `<button class="secondary" style="padding:4px 10px;font-size:11.5px;" onclick="AppAuth.stepUpToNextTier('${plan.nextTier.profileKey}')">⬆️ ${this.seviyeDative(plan.nextTier.meta.level)} Yükselt (+${plan.nextTier.deltaScopes.length} Ek Yetki)</button>`
           : "";
         el.innerHTML = `
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -3500,7 +3508,7 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
                   <code style="background:#dbeafe;padding:2px 6px;border-radius:4px;font-weight:700;">${plan.nextTier.deltaScopes.join(", ")}</code>
                 </div>
               </div>
-              <button class="purple" onclick="UI.selectScopeTierOnConnectPage('${plan.nextTier.profileKey}')">Seviye ${plan.nextTier.meta.level}'i Seç (+${plan.nextTier.deltaScopes.length} Ek Yetki)</button>
+              <button class="purple" onclick="UI.selectScopeTierOnConnectPage('${plan.nextTier.profileKey}')">${this.seviyeDative(plan.nextTier.meta.level)} Geç (+${plan.nextTier.deltaScopes.length} Ek Yetki)</button>
             </div>`
           : "";
 
@@ -3607,7 +3615,7 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
                 <div style="font-weight:700;color:#1e40af;">⬆️ Bir Üst Seviye (${plan.nextTier.meta.titleTr}) İçin Gereken Ek Yetkiler (+${plan.nextTier.deltaScopes.length} Yetki):</div>
                 <div style="font-family:monospace;color:#1e3a8a;margin-top:3px;font-weight:600;">${plan.nextTier.deltaScopes.join(", ")}</div>
               </div>
-              <button class="purple" style="padding:6px 12px;font-size:12px;" onclick="AppAuth.stepUpToNextTier('${plan.nextTier.profileKey}')">Seviye ${plan.nextTier.meta.level}'e Geç &amp; Ek Yetki İste</button>
+              <button class="purple" style="padding:6px 12px;font-size:12px;" onclick="AppAuth.stepUpToNextTier('${plan.nextTier.profileKey}')">${this.seviyeDative(plan.nextTier.meta.level)} Geç &amp; Ek Yetki İste</button>
             </div>`;
         }
         deltaBox.innerHTML = deltaHtml;
