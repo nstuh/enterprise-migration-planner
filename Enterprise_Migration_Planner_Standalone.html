@@ -554,9 +554,23 @@
       </div>
       <div id="authStatusBadge" class="badge-pill">Bağlı Değil (Demo Modu)</div>
       <button class="secondary" style="padding:5px 11px;font-size:11.5px;border-color:#fca5a5;color:#b91c1c;background:#fef2f2;border-radius:16px;" onclick="UI.switchTab('tab-security')" title="Yetkileri Kaldırma (Revoke) ve Veri Silme Sayfasına Git">🛡️ Yetki Kaldır &amp; Veri Sil</button>
+      <button class="secondary" id="debugToggleHeaderBtn" style="padding:5px 10px;font-size:11.5px;border-radius:16px;" onclick="UI.toggleDebugBar()" title="Demo ve Debug Araç Çubuğunu Göster / Gizle">🛠️ Debug &amp; Demo</button>
       <button class="header-icon-btn" title="Alınacak Yetkileri ve Step-Up Seviyelerini İncele" onclick="AppAuth.openPreEntraScopeModal('inspect')">🔔</button>
     </div>
   </header>
+
+  <!-- COLLAPSIBLE TOP DEBUG & DEMO BAR -->
+  <div id="topDebugBar" style="display:none;background:#1e293b;color:#f8fafc;padding:8px 24px;border-bottom:1px solid #334155;font-size:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <span style="background:#334155;color:#38bdf8;padding:2px 8px;border-radius:6px;font-weight:700;font-family:monospace;font-size:11px;">🛠️ DEBUG &amp; DEMO MODU</span>
+      <span style="color:#cbd5e1;">Test, önizleme ve geliştirici araçları:</span>
+      <button class="secondary" style="padding:4px 10px;font-size:11.5px;background:#0f172a;color:#38bdf8;border-color:#38bdf8;" onclick="DiscoveryApp.loadDemoTenant()">🧪 Demo Tenant Yükle (Contoso 250 Kullanıcı)</button>
+      <button class="secondary" style="padding:4px 10px;font-size:11.5px;background:#0f172a;color:#e2e8f0;border-color:#475569;" onclick="UI.openTokenModal()">🔑 Manuel Token Yapıştır / SPA Kurulumu</button>
+      <button class="secondary" style="padding:4px 10px;font-size:11.5px;background:#0f172a;color:#e2e8f0;border-color:#475569;" onclick="Exporters.downloadSnapshotJSON()">📥 Ham JSON Snapshot İndir</button>
+      <button class="secondary" style="padding:4px 10px;font-size:11.5px;background:#0f172a;color:#fca5a5;border-color:#ef4444;" onclick="UI.executeScreenAndMemoryWipe()">🧹 Bellek &amp; Ekranı Sıfırla</button>
+    </div>
+    <button class="secondary" style="padding:3px 9px;font-size:11px;background:transparent;color:#94a3b8;border-color:#475569;" onclick="UI.toggleDebugBar(false)">✕ Gizle</button>
+  </div>
 
   <div class="portal-body">
     <!-- LEFT SIDEBAR (MATCHING PORTAL.GLOBALIT.COM.TR) -->
@@ -778,15 +792,13 @@
             <button onclick="AppAuth.openPreEntraScopeModal('popup')">1. Microsoft ile Giriş (Popup)</button>
             <button class="secondary" onclick="AppAuth.openPreEntraScopeModal('redirect')">Giriş (Redirect)</button>
             <button class="secondary" onclick="AppAuth.openPreEntraScopeModal('inspect')" title="Entra'ya göndermeden önce alınacak yetkileri ve üst seviye ek yetkileri incele">🔍 Yetkiler &amp; Step-Up</button>
-            <button class="secondary" onclick="UI.openTokenModal()">Token Yapıştır / Kurulum</button>
             <button class="green" id="runScanBtn" onclick="DiscoveryApp.runLiveDiscovery()">2. Otomatik Keşfi Başlat</button>
-            <button class="secondary" onclick="DiscoveryApp.loadDemoTenant()">Demo Tenant Yükle</button>
           </div>
         </div>
 
         <!-- PROGRESS BAR -->
         <div class="progress-bar-wrap" style="margin-bottom:18px;background:var(--card-alt);">
-          <div style="font-size:12.5px;min-width:420px;font-weight:500;" id="progressText">Hazır. Başlamak için "Microsoft ile Giriş" veya "Demo Tenant Yükle" butonuna tıklayın.</div>
+          <div style="font-size:12.5px;min-width:420px;font-weight:500;" id="progressText">Hazır. Başlamak için "1. Microsoft ile Giriş" butonuna tıklayın.</div>
           <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
           <div style="font-size:12px;color:var(--muted);min-width:45px;text-align:right;font-weight:700;" id="progressPct">0%</div>
         </div>
@@ -3550,6 +3562,16 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
           localStorage.setItem("emp_hide_connect_sec_banner", show ? "0" : "1");
         } catch (e) {}
       },
+      toggleDebugBar(forceState) {
+        const bar = document.getElementById("topDebugBar");
+        if (!bar) return;
+        const isCurrentlyOpen = bar.style.display === "flex";
+        const nextOpen = typeof forceState === "boolean" ? forceState : !isCurrentlyOpen;
+        bar.style.display = nextOpen ? "flex" : "none";
+        try {
+          localStorage.setItem("emp_show_debug_bar", nextOpen ? "1" : "0");
+        } catch (e) {}
+      },
       seviyeDative(level) {
         const suffixes = { 1: "1'e", 2: "2'ye", 3: "3'e", 4: "4'e", 5: "5'e", 6: "6'ya", 7: "7'ye", 8: "8'e", 9: "9'a", 10: "10'a" };
         return `Seviye ${suffixes[level] || `${level}'e`}`;
@@ -4176,6 +4198,9 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
       if (params.get("drive_folder")) localStorage.setItem("emp_drive_folder_id", params.get("drive_folder"));
       if (localStorage.getItem("emp_hide_connect_sec_banner") === "1") {
         UI.toggleConnectSecurityBanner(false);
+      }
+      if (localStorage.getItem("emp_show_debug_bar") === "1") {
+        UI.toggleDebugBar(true);
       }
       UI.renderScopePreviewBanner();
       DiscoveryApp.loadDemoTenant();
