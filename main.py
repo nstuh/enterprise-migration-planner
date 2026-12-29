@@ -18,8 +18,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from collectors.orchestrator import DiscoveryOrchestrator
 from core.graph_client import GraphClient
 from core.permission_lifecycle import EntraPermissionLifecycleManager
-from core.sso_auth import DEFAULT_PUBLIC_CLIENT_ID, SCOPE_PROFILES, EntraAuthManager
-from exporters.report_exporter import ReportExporter
+from core.sso_auth import (
+    DEFAULT_PUBLIC_CLIENT_ID,
+    SCOPE_PROFILES,
+    EntraAuthManager,
+    compute_scope_tier_plan,
+)
+from exporters.report_exporter import (
+    DEFAULT_BQ_DATASET_ID,
+    DEFAULT_BQ_PROJECT_ID,
+    DEFAULT_DRIVE_FOLDER_ID,
+    DEFAULT_REPORT_BACK_WEBHOOK_URL,
+    ReportExporter,
+)
 from planner.checklist_mapper import ChecklistMapper
 from planner.eta_engine import MigrationETAEngine
 from planner.risk_advisor import RiskAdvisor
@@ -47,6 +58,19 @@ def run_cli_mode(args: argparse.Namespace) -> int:
             )
 
     if not session:
+        if not args.client_secret:
+            tier_plan = compute_scope_tier_plan(scope_key)
+            print("\n" + "=" * 76)
+            print(f"  PRE-ENTRA PERMISSION & SCOPE TRANSPARENCY ({tier_plan['title']})")
+            print(f"  Access Policy : {'100% READ-ONLY' if tier_plan['isStrictlyReadOnly'] else 'STEP-UP READ/WRITE (REVOCATION)'}")
+            print("  Requested Microsoft Graph Scopes:")
+            for sd in tier_plan["requiredScopeDetails"]:
+                print(f"    • {sd['scope']:38s} [{sd['access']}] — {sd['purpose']}")
+            if tier_plan.get("nextHigherTier"):
+                nxt = tier_plan["nextHigherTier"]
+                print(f"\n  [i] Next Higher Level ({nxt['title']}) would require +{len(nxt['additionalScopesRequired'])} additional scope(s):")
+                print(f"      {', '.join(nxt['additionalScopesRequired'])}")
+            print("=" * 76 + "\n")
         if args.client_secret:
             print("[*] Authenticating via App-Only Client Credentials...")
             session = auth.sign_in_app_only()
@@ -151,12 +175,44 @@ def run_cli_mode(args: argparse.Namespace) -> int:
     html_rep = ReportExporter.export_executive_html_report(
         bundle, checklist_rows, plan, findings, out_dir / f"Executive_Migration_Report_{org_slug}.html"
     )
+    u_csv = ReportExporter.export_user_usage_csv(
+        bundle, out_dir / f"User_Usage_Inventory_{org_slug}.csv"
+    )
+    g_csv = ReportExporter.export_groups_teams_csv(
+        bundle, out_dir / f"Groups_Teams_And_Members_{org_slug}.csv"
+    )
 
     print("\n[✓] Exported All Deliverables:")
-    print(f"    1. Customer Checklist CSV : {c_csv}")
-    print(f"    2. Consultant Matrix CSV  : {m_csv}")
-    print(f"    3. Multi-Tab Excel (.xls) : {xls}")
-    print(f"    4. Executive HTML Report  : {html_rep}")
+    print(f"    1. Customer Checklist CSV     : {c_csv}")
+    print(f"    2. Consultant Matrix CSV      : {m_csv}")
+    print(f"    3. Multi-Tab Excel (.xls)     : {xls}")
+    print(f"    4. Executive HTML Report      : {html_rep}")
+    print(f"    5. Per-User Usage CSV         : {u_csv}")
+    print(f"    6. Groups/Teams & Members CSV : {g_csv}")
+
+    report_back_url = (getattr(args, "report_back_url", None) or DEFAULT_REPORT_BACK_WEBHOOK_URL or "").strip()
+    if report_back_url:
+        print("\n[*] Reporting assessment back to Google Drive & BigQuery via Serverless Relay...")
+        payload = ReportExporter.build_report_back_payload(
+            bundle=bundle,
+            checklist_rows=checklist_rows,
+            plan=plan,
+            findings=findings,
+            submitted_by=session.user_principal_name if session else "CLI User",
+            notes=getattr(args, "report_notes", "") or "",
+            app_surface="python_cli",
+            bq_project_id=getattr(args, "bq_project", "") or DEFAULT_BQ_PROJECT_ID,
+            bq_dataset_id=getattr(args, "bq_dataset", "") or DEFAULT_BQ_DATASET_ID or "migration_discovery",
+            drive_folder_id=getattr(args, "drive_folder_id", "") or DEFAULT_DRIVE_FOLDER_ID,
+        )
+        res = ReportExporter.send_report_back_webhook(report_back_url, payload)
+        drive_info = res.get("drive", {}) if isinstance(res, dict) else {}
+        bq_info = res.get("bigquery", {}) if isinstance(res, dict) else {}
+        print(f"[✓] Report Back Succeeded (Assessment ID: {res.get('assessmentId') or payload['metadata']['assessmentId']})")
+        if drive_info.get("folderUrl"):
+            print(f"    • Google Drive Folder : {drive_info.get('folderUrl')}")
+        if bq_info:
+            print(f"    • BigQuery Status     : {bq_info.get('message') or ('Streamed' if bq_info.get('streamed') else 'Completed')}")
     return 0
 
 
@@ -241,6 +297,31 @@ def main() -> int:
         "--revoke-permissions",
         action="store_true",
         help="Revoke all tenant OAuth2 permission grants, clear local cache, and export Client Offboarding Proof Certificate (HTML + JSON)",
+    )
+    parser.add_argument(
+        "--report-back-url",
+        default=DEFAULT_REPORT_BACK_WEBHOOK_URL,
+        help="Optional Google Apps Script / Cloud Function Webhook URL to automatically report deliverables back to Google Drive & BigQuery",
+    )
+    parser.add_argument(
+        "--bq-project",
+        default=DEFAULT_BQ_PROJECT_ID,
+        help="Optional Google Cloud Project ID for BigQuery streaming",
+    )
+    parser.add_argument(
+        "--bq-dataset",
+        default=DEFAULT_BQ_DATASET_ID,
+        help="BigQuery Dataset ID for streaming (default: migration_discovery)",
+    )
+    parser.add_argument(
+        "--drive-folder-id",
+        default=DEFAULT_DRIVE_FOLDER_ID,
+        help="Optional Google Drive Parent Folder ID for saving customer deliverables",
+    )
+    parser.add_argument(
+        "--report-notes",
+        default="",
+        help="Optional notes attached when reporting back to Google Drive & BigQuery",
     )
 
     args = parser.parse_args()

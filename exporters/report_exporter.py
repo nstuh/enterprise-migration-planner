@@ -3,17 +3,29 @@
 from __future__ import annotations
 
 import csv
+import datetime
 import html
 import json
+import os
+import tempfile
+import urllib.error
+import urllib.request
+import uuid
 from dataclasses import asdict
 from pathlib import Path
-from typing import Dict, List
+from typing import Any, Dict, List, Optional
 
 from collectors.orchestrator import TenantDiscoveryBundle
 from core.permission_lifecycle import PermissionRevocationReceipt
 from planner.checklist_mapper import ChecklistRow
 from planner.eta_engine import TenantMigrationPlanSummary, format_duration_dhms
 from planner.risk_advisor import ArchitectureFinding
+
+
+DEFAULT_REPORT_BACK_WEBHOOK_URL: str = os.environ.get("EMP_REPORT_BACK_URL", "")
+DEFAULT_BQ_PROJECT_ID: str = os.environ.get("EMP_BQ_PROJECT_ID", "")
+DEFAULT_BQ_DATASET_ID: str = os.environ.get("EMP_BQ_DATASET_ID", "migration_discovery")
+DEFAULT_DRIVE_FOLDER_ID: str = os.environ.get("EMP_DRIVE_FOLDER_ID", "")
 
 
 # Section-specific column headers matching the customer's exact CSV template
@@ -252,6 +264,102 @@ class ReportExporter:
                 + "</Row>"
             )
 
+        if not bundle.user_usage_inventory and not bundle.groups_usage_inventory:
+            bundle.populate_inventories()
+
+        # Tab 5: Full Per-User Usage Inventory (Tüm Kullanıcı Listesi + Kullanımları)
+        tab5_rows: List[str] = [
+            "<Row>"
+            + _cell("User Principal Name (UPN)", "sHeader")
+            + _cell("Display Name", "sHeader")
+            + _cell("Primary SMTP Mail", "sHeader")
+            + _cell("Department", "sHeader")
+            + _cell("Account Status", "sHeader")
+            + _cell("Identity Sync", "sHeader")
+            + _cell("Assigned Licenses (SKUs)", "sHeader")
+            + _cell("MFA / Passwordless", "sHeader")
+            + _cell("Mailbox Storage (GB)", "sHeader")
+            + _cell("Mailbox Items", "sHeader")
+            + _cell("Archive Enabled", "sHeader")
+            + _cell("OneDrive Storage (GB)", "sHeader")
+            + _cell("OneDrive Files", "sHeader")
+            + _cell("Total Storage (GB)", "sHeader")
+            + _cell("Groups Count", "sHeader")
+            + _cell("Teams Count", "sHeader")
+            + _cell("Member Of Groups & Teams", "sHeader")
+            + "</Row>"
+        ]
+        for u in bundle.user_usage_inventory[:2000]:
+            tab5_rows.append(
+                "<Row>"
+                + _cell(u.user_principal_name)
+                + _cell(u.display_name)
+                + _cell(u.mail)
+                + _cell(u.department)
+                + _cell(u.account_status)
+                + _cell(u.sync_type)
+                + _cell(u.assigned_licenses)
+                + _cell(u.mfa_status)
+                + _cell(f"{u.mailbox_storage_gb:.2f}")
+                + _cell(u.mailbox_item_count)
+                + _cell("Yes" if u.has_archive else "No")
+                + _cell(f"{u.onedrive_storage_gb:.2f}")
+                + _cell(u.onedrive_file_count)
+                + _cell(f"{u.total_storage_gb:.2f}")
+                + _cell(u.groups_count)
+                + _cell(u.teams_count)
+                + _cell(", ".join(u.member_of_groups[:25]))
+                + "</Row>"
+            )
+
+        # Tab 6: Groups & Microsoft Teams + Members & Usage (Gruplar, Teams Grupları, Üyeleri + Kullanımları)
+        tab6_rows: List[str] = [
+            "<Row>"
+            + _cell("Group / Team Name", "sHeader")
+            + _cell("Email Address", "sHeader")
+            + _cell("Group / Team Type", "sHeader")
+            + _cell("Visibility", "sHeader")
+            + _cell("Owners Count", "sHeader")
+            + _cell("Owners (UPNs)", "sHeader")
+            + _cell("Members Count", "sHeader")
+            + _cell("External Guests", "sHeader")
+            + _cell("Members (Full UPN List)", "sHeader")
+            + _cell("Group Mailbox (GB)", "sHeader")
+            + _cell("Group Mailbox Items", "sHeader")
+            + _cell("SharePoint Storage (GB)", "sHeader")
+            + _cell("SharePoint Files", "sHeader")
+            + _cell("Teams Channels (Std/Priv/Shared)", "sHeader")
+            + _cell("Teams Messages", "sHeader")
+            + _cell("Usage Summary / Dynamic Rule", "sHeader")
+            + "</Row>"
+        ]
+        for g in bundle.groups_usage_inventory[:2000]:
+            ch_str = (
+                f"{g.teams_standard_channels} Std / {g.teams_private_channels} Priv / {g.teams_shared_channels} Shared"
+                if g.is_team
+                else "N/A"
+            )
+            tab6_rows.append(
+                "<Row>"
+                + _cell(g.display_name)
+                + _cell(g.mail)
+                + _cell(g.group_type)
+                + _cell(g.visibility)
+                + _cell(g.owners_count)
+                + _cell(", ".join(g.owner_upns))
+                + _cell(g.members_count)
+                + _cell(g.external_members_count)
+                + _cell(", ".join(g.member_upns))
+                + _cell(f"{g.mailbox_storage_gb:.2f}")
+                + _cell(g.mailbox_item_count)
+                + _cell(f"{g.sharepoint_storage_gb:.2f}")
+                + _cell(g.sharepoint_file_count)
+                + _cell(ch_str)
+                + _cell(g.teams_message_count)
+                + _cell(g.usage_summary)
+                + "</Row>"
+            )
+
         xml_content = f"""<?xml version="1.0" encoding="UTF-8"?>
 <?mso-application progid="Excel.Sheet"?>
 <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
@@ -298,9 +406,141 @@ class ReportExporter:
    {''.join(tab4_rows)}
   </Table>
  </Worksheet>
+ <Worksheet ss:Name="5_Users_And_Usage">
+  <Table>
+   {''.join(tab5_rows)}
+  </Table>
+ </Worksheet>
+ <Worksheet ss:Name="6_Groups_Teams_And_Members">
+  <Table>
+   {''.join(tab6_rows)}
+  </Table>
+ </Worksheet>
 </Workbook>"""
 
         path.write_text(xml_content, encoding="utf-8")
+        return path
+
+    @staticmethod
+    def export_user_usage_csv(
+        bundle: TenantDiscoveryBundle,
+        output_path: str | Path,
+    ) -> Path:
+        """Export per-user identity, licensing, mailbox, OneDrive, and group membership usage CSV."""
+        if not bundle.user_usage_inventory and not bundle.groups_usage_inventory:
+            bundle.populate_inventories()
+        path = Path(output_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("w", newline="", encoding="utf-8-sig") as f:
+            writer = csv.writer(f)
+            writer.writerow(
+                [
+                    "User Principal Name (UPN)",
+                    "Display Name",
+                    "Primary SMTP Mail",
+                    "Department",
+                    "Account Status",
+                    "Identity Sync",
+                    "Assigned Licenses (SKUs)",
+                    "MFA / Passwordless Status",
+                    "Mailbox Storage (GB)",
+                    "Mailbox Items",
+                    "Archive Enabled",
+                    "OneDrive Storage (GB)",
+                    "OneDrive Files",
+                    "Total Storage (GB)",
+                    "Groups Count",
+                    "Teams Count",
+                    "Member Of Groups & Teams",
+                    "Last Activity Date",
+                ]
+            )
+            for u in bundle.user_usage_inventory:
+                writer.writerow(
+                    [
+                        u.user_principal_name,
+                        u.display_name,
+                        u.mail,
+                        u.department,
+                        u.account_status,
+                        u.sync_type,
+                        u.assigned_licenses,
+                        u.mfa_status,
+                        f"{u.mailbox_storage_gb:.2f}",
+                        u.mailbox_item_count,
+                        "Yes" if u.has_archive else "No",
+                        f"{u.onedrive_storage_gb:.2f}",
+                        u.onedrive_file_count,
+                        f"{u.total_storage_gb:.2f}",
+                        u.groups_count,
+                        u.teams_count,
+                        "; ".join(u.member_of_groups),
+                        u.last_activity_date,
+                    ]
+                )
+        return path
+
+    @staticmethod
+    def export_groups_teams_csv(
+        bundle: TenantDiscoveryBundle,
+        output_path: str | Path,
+    ) -> Path:
+        """Export Groups & Microsoft Teams inventory with full member/owner UPN lists and usage metrics CSV."""
+        if not bundle.user_usage_inventory and not bundle.groups_usage_inventory:
+            bundle.populate_inventories()
+        path = Path(output_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("w", newline="", encoding="utf-8-sig") as f:
+            writer = csv.writer(f)
+            writer.writerow(
+                [
+                    "Group / Team ID",
+                    "Group / Team Name",
+                    "Email Address",
+                    "Group / Team Type",
+                    "Is Microsoft Team",
+                    "Visibility",
+                    "Owners Count",
+                    "Owners (UPNs)",
+                    "Members Count",
+                    "External Guests Count",
+                    "Members (Full UPN List)",
+                    "Group Mailbox Storage (GB)",
+                    "Group Mailbox Items",
+                    "SharePoint Site Storage (GB)",
+                    "SharePoint Site Files",
+                    "Teams Standard Channels",
+                    "Teams Private Channels",
+                    "Teams Shared Channels",
+                    "Teams Total Messages",
+                    "Usage Summary / Dynamic Rule",
+                ]
+            )
+            for g in bundle.groups_usage_inventory:
+                writer.writerow(
+                    [
+                        g.group_id,
+                        g.display_name,
+                        g.mail,
+                        g.group_type,
+                        "Yes" if g.is_team else "No",
+                        g.visibility,
+                        g.owners_count,
+                        "; ".join(g.owner_upns),
+                        g.members_count,
+                        g.external_members_count,
+                        "; ".join(g.member_upns),
+                        f"{g.mailbox_storage_gb:.2f}",
+                        g.mailbox_item_count,
+                        f"{g.sharepoint_storage_gb:.2f}",
+                        g.sharepoint_file_count,
+                        g.teams_standard_channels,
+                        g.teams_private_channels,
+                        g.teams_shared_channels,
+                        g.teams_message_count,
+                        g.usage_summary,
+                    ]
+                )
         return path
 
     @staticmethod
@@ -696,5 +936,404 @@ class ReportExporter:
 
         path.write_text(doc, encoding="utf-8")
         return path
+
+    # ------------------------------------------------------------------
+    # Serverless Cloud Relay (Google Drive + BigQuery Report Back)
+    # ------------------------------------------------------------------
+    @staticmethod
+    def build_report_back_payload(
+        bundle: TenantDiscoveryBundle,
+        checklist_rows: List[ChecklistRow],
+        plan: TenantMigrationPlanSummary,
+        findings: List[ArchitectureFinding],
+        revocation_receipt: Optional[PermissionRevocationReceipt] = None,
+        submitted_by: str = "",
+        notes: str = "",
+        app_surface: str = "python_app",
+        bq_project_id: str = "",
+        bq_dataset_id: str = "migration_discovery",
+        drive_folder_id: str = "",
+        enable_drive: bool = True,
+        enable_bigquery: bool = True,
+        intake_key: str = "",
+    ) -> Dict[str, Any]:
+        """Build the unified Google Drive + BigQuery Report Back payload."""
+        now_iso = (
+            datetime.datetime.now(datetime.timezone.utc)
+            .strftime("%Y-%m-%dT%H:%M:%SZ")
+        )
+        short_id = uuid.uuid4().hex[:8]
+        org_name = (
+            bundle.identity.organization_name
+            or bundle.identity.default_domain
+            or "Customer_Tenant"
+        )
+        default_domain = bundle.identity.default_domain or "tenant.local"
+        tenant_id = bundle.identity.tenant_id or "unknown"
+        slug = (
+            (org_name or default_domain or "tenant")
+            .lower()
+            .replace(" ", "_")
+            .replace(".", "_")
+        )
+        assessment_id = f"emp_{slug[:24]}_{short_id}"
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            c_csv_path = ReportExporter.export_customer_template_csv(
+                checklist_rows,
+                tmp_dir / f"Deployment_Checklist_{slug}_Customer_Format.csv",
+            )
+            m_csv_path = ReportExporter.export_consultant_enriched_csv(
+                checklist_rows,
+                tmp_dir / f"Deployment_Checklist_{slug}_Consultant_Matrix.csv",
+            )
+            xls_path = ReportExporter.export_multi_tab_excel_workbook(
+                bundle,
+                checklist_rows,
+                plan,
+                findings,
+                tmp_dir / f"Migration_Planner_Workbook_{slug}.xls",
+            )
+            html_path = ReportExporter.export_executive_html_report(
+                bundle,
+                checklist_rows,
+                plan,
+                findings,
+                tmp_dir / f"Executive_Migration_Report_{slug}.html",
+            )
+            u_csv_path = ReportExporter.export_user_usage_csv(
+                bundle,
+                tmp_dir / f"User_Usage_Inventory_{slug}.csv",
+            )
+            g_csv_path = ReportExporter.export_groups_teams_csv(
+                bundle,
+                tmp_dir / f"Groups_Teams_And_Members_{slug}.csv",
+            )
+
+            deliverables: Dict[str, Dict[str, str]] = {
+                "customerCsv": {
+                    "filename": c_csv_path.name,
+                    "content": c_csv_path.read_text(encoding="utf-8"),
+                },
+                "consultantCsv": {
+                    "filename": m_csv_path.name,
+                    "content": m_csv_path.read_text(encoding="utf-8"),
+                },
+                "userUsageCsv": {
+                    "filename": u_csv_path.name,
+                    "content": u_csv_path.read_text(encoding="utf-8"),
+                },
+                "groupsTeamsCsv": {
+                    "filename": g_csv_path.name,
+                    "content": g_csv_path.read_text(encoding="utf-8"),
+                },
+                "excelWorkbookXml": {
+                    "filename": xls_path.name,
+                    "content": xls_path.read_text(encoding="utf-8"),
+                },
+                "executiveHtml": {
+                    "filename": html_path.name,
+                    "content": html_path.read_text(encoding="utf-8"),
+                },
+                "snapshotJson": {
+                    "filename": f"Discovery_Snapshot_{slug}.json",
+                    "content": json.dumps(asdict(bundle), indent=2),
+                },
+            }
+
+            if revocation_receipt is not None:
+                rev_path = ReportExporter.export_permission_revocation_proof_html(
+                    revocation_receipt,
+                    tmp_dir / f"Permission_Revocation_Certificate_{slug}.html",
+                )
+                deliverables["revocationHtml"] = {
+                    "filename": rev_path.name,
+                    "content": rev_path.read_text(encoding="utf-8"),
+                }
+
+        id_res = bundle.identity
+        ex_res = bundle.exchange
+        ft_res = bundle.files_teams
+        inferred_mailflow = (
+            ex_res.dns_report.inferred_mailflow_diagram
+            if ex_res.dns_report
+            else "Direct EOP"
+        )
+
+        summary_row = {
+            "assessment_id": assessment_id,
+            "submitted_at": now_iso,
+            "tenant_id": tenant_id,
+            "organization_name": org_name,
+            "default_domain": default_domain,
+            "submitted_by": submitted_by or "Customer / Consultant",
+            "app_surface": app_surface,
+            "consultant_notes": notes,
+            "active_users": int(id_res.active_member_users),
+            "paid_licenses": int(id_res.total_paid_licenses),
+            "hybrid_ad_sync": bool(id_res.on_premises_sync_enabled),
+            "total_mailboxes": int(ex_res.total_mailboxes),
+            "total_mailbox_gb": round(ex_res.total_mailbox_bytes / (1024 ** 3), 2),
+            "mailboxes_over_25gb": int(ex_res.mailboxes_over_25gb),
+            "total_onedrive_accounts": int(ft_res.total_onedrive_accounts),
+            "total_onedrive_gb": round(ft_res.total_onedrive_bytes / (1024 ** 3), 2),
+            "total_sharepoint_sites": int(ft_res.total_sharepoint_sites),
+            "total_sharepoint_gb": round(ft_res.total_sharepoint_bytes / (1024 ** 3), 2),
+            "total_teams": int(ft_res.total_teams),
+            "total_team_messages": int(ft_res.total_team_messages),
+            "saml_apps_count": len(id_res.saml_apps),
+            "ca_policies_enabled": int(id_res.ca_policies_enabled),
+            "inferred_mailflow": inferred_mailflow,
+            "email_total_eta": format_duration_dhms(plan.exchange_full_seconds),
+            "onedrive_total_eta": format_duration_dhms(plan.onedrive_full_seconds),
+            "sharepoint_total_eta": format_duration_dhms(plan.sharepoint_full_seconds),
+            "teams_total_eta": format_duration_dhms(plan.teams_full_seconds),
+            "drive_folder_url": "",
+            "raw_bundle_json": json.dumps(asdict(bundle)),
+        }
+
+        bq_checklist_rows = [
+            {
+                "assessment_id": assessment_id,
+                "submitted_at": now_iso,
+                "tenant_id": tenant_id,
+                "organization_name": org_name,
+                "row_index": idx + 1,
+                "section": r.section,
+                "question": r.question,
+                "primary_answer": r.col2,
+                "detailed_answer": r.col3,
+                "additional_notes": r.col4,
+                "discovery_source": r.source,
+                "graph_endpoint": r.endpoint,
+                "gws_recommendation": r.gws_recommendation,
+            }
+            for idx, r in enumerate(checklist_rows)
+        ]
+
+        bq_wave_rows = [
+            {
+                "assessment_id": assessment_id,
+                "submitted_at": now_iso,
+                "tenant_id": tenant_id,
+                "organization_name": org_name,
+                "wave_id": f"Wave {w.wave_number}",
+                "workload": w.workload_type,
+                "phase": w.wave_name,
+                "resource_count": int(w.resource_count),
+                "total_items": int(w.total_items),
+                "total_gb": float(w.total_gb),
+                "full_eta": w.full_eta_formatted,
+                "prestage_eta": w.prestage_eta_formatted,
+                "delta_eta": w.delta_eta_formatted,
+            }
+            for w in plan.waves
+        ]
+
+        bq_risk_rows = [
+            {
+                "assessment_id": assessment_id,
+                "submitted_at": now_iso,
+                "tenant_id": tenant_id,
+                "organization_name": org_name,
+                "severity": f.severity,
+                "category": f.category,
+                "title": f.title,
+                "discovered_state": f.discovered_state,
+                "recommendation": f.recommendation,
+            }
+            for f in findings
+        ]
+
+        bq_user_rows = [
+            {
+                "assessment_id": assessment_id,
+                "submitted_at": now_iso,
+                "tenant_id": tenant_id,
+                "organization_name": org_name,
+                "user_principal_name": u.user_principal_name,
+                "display_name": u.display_name,
+                "mail": u.mail,
+                "department": u.department,
+                "account_status": u.account_status,
+                "sync_type": u.sync_type,
+                "assigned_licenses": u.assigned_licenses,
+                "mfa_status": u.mfa_status,
+                "mailbox_storage_gb": float(u.mailbox_storage_gb),
+                "mailbox_item_count": int(u.mailbox_item_count),
+                "has_archive": bool(u.has_archive),
+                "onedrive_storage_gb": float(u.onedrive_storage_gb),
+                "onedrive_file_count": int(u.onedrive_file_count),
+                "total_storage_gb": float(u.total_storage_gb),
+                "groups_count": int(u.groups_count),
+                "teams_count": int(u.teams_count),
+                "member_of_groups": "; ".join(u.member_of_groups),
+            }
+            for u in bundle.user_usage_inventory
+        ]
+
+        bq_group_rows = [
+            {
+                "assessment_id": assessment_id,
+                "submitted_at": now_iso,
+                "tenant_id": tenant_id,
+                "organization_name": org_name,
+                "group_id": g.group_id,
+                "display_name": g.display_name,
+                "mail": g.mail,
+                "group_type": g.group_type,
+                "is_team": bool(g.is_team),
+                "visibility": g.visibility,
+                "owners_count": int(g.owners_count),
+                "owner_upns": "; ".join(g.owner_upns),
+                "members_count": int(g.members_count),
+                "external_members_count": int(g.external_members_count),
+                "member_upns": "; ".join(g.member_upns),
+                "mailbox_storage_gb": float(g.mailbox_storage_gb),
+                "mailbox_item_count": int(g.mailbox_item_count),
+                "sharepoint_storage_gb": float(g.sharepoint_storage_gb),
+                "sharepoint_file_count": int(g.sharepoint_file_count),
+                "teams_standard_channels": int(g.teams_standard_channels),
+                "teams_private_channels": int(g.teams_private_channels),
+                "teams_shared_channels": int(g.teams_shared_channels),
+                "teams_message_count": int(g.teams_message_count),
+                "usage_summary": g.usage_summary,
+            }
+            for g in bundle.groups_usage_inventory
+        ]
+
+        return {
+            "intakeKey": intake_key,
+            "destinations": {
+                "googleDrive": bool(enable_drive),
+                "bigQuery": bool(enable_bigquery),
+            },
+            "metadata": {
+                "assessmentId": assessment_id,
+                "submittedAtIso": now_iso,
+                "tenantId": tenant_id,
+                "organizationName": org_name,
+                "defaultDomain": default_domain,
+                "submittedBy": submitted_by or "Customer / Consultant",
+                "notes": notes,
+                "appSurface": app_surface,
+                "bqProjectId": bq_project_id or DEFAULT_BQ_PROJECT_ID,
+                "bqDatasetId": bq_dataset_id or DEFAULT_BQ_DATASET_ID or "migration_discovery",
+                "driveFolderId": drive_folder_id or DEFAULT_DRIVE_FOLDER_ID,
+            },
+            "deliverables": deliverables,
+            "bigqueryRows": {
+                "assessmentSummary": summary_row,
+                "checklistResponses": bq_checklist_rows,
+                "migrationWaves": bq_wave_rows,
+                "architectureRisks": bq_risk_rows,
+                "userUsageInventory": bq_user_rows,
+                "groupsTeamsInventory": bq_group_rows,
+            },
+        }
+
+    @staticmethod
+    def send_report_back_webhook(
+        webhook_url: str,
+        payload: Dict[str, Any],
+        timeout_seconds: int = 45,
+    ) -> Dict[str, Any]:
+        """POST the Report Back payload to a Google Apps Script Web App or Cloud Function relay."""
+        url = (webhook_url or DEFAULT_REPORT_BACK_WEBHOOK_URL).strip()
+        if not url:
+            raise ValueError(
+                "No Report Back Webhook URL provided. Paste your Google Apps Script / Cloud Function URL or set EMP_REPORT_BACK_URL."
+            )
+
+        raw_bytes = json.dumps(payload).encode("utf-8")
+
+        class _AppsScriptRedirectHandler(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, headers, newurl):
+                if code in (301, 302, 303, 307, 308):
+                    return urllib.request.Request(
+                        newurl,
+                        headers={"Accept": "application/json"},
+                        method="GET",
+                    )
+                return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+        opener = urllib.request.build_opener(_AppsScriptRedirectHandler())
+        req = urllib.request.Request(
+            url,
+            data=raw_bytes,
+            headers={
+                "Content-Type": "text/plain;charset=utf-8",
+                "Accept": "application/json",
+                "User-Agent": "EnterpriseMigrationPlanner-ReportBack/2.0",
+            },
+            method="POST",
+        )
+
+        try:
+            with opener.open(req, timeout=timeout_seconds) as resp:
+                resp_text = resp.read().decode("utf-8", errors="replace")
+                try:
+                    data = json.loads(resp_text)
+                    if isinstance(data, dict):
+                        return data
+                except Exception:
+                    pass
+                return {
+                    "ok": True,
+                    "assessmentId": payload.get("metadata", {}).get("assessmentId", ""),
+                    "rawResponse": resp_text[:500],
+                }
+        except urllib.error.HTTPError as http_err:
+            err_body = http_err.read().decode("utf-8", errors="replace")
+            raise RuntimeError(
+                f"Webhook returned HTTP {http_err.code}: {err_body[:400]}"
+            ) from http_err
+
+    @staticmethod
+    def get_google_apps_script_receiver_code() -> str:
+        """Return the ready-to-deploy Google Apps Script receiver source code."""
+        gs_path = Path(__file__).resolve().parent / "google_apps_script_receiver.gs"
+        if gs_path.exists():
+            return gs_path.read_text(encoding="utf-8")
+        return "// See exporters/google_apps_script_receiver.gs"
+
+    @staticmethod
+    def get_bigquery_ddl_schema() -> str:
+        """Return the BigQuery DDL SQL schema for the 4 assessment tables."""
+        sql_path = Path(__file__).resolve().parent / "bigquery_schema.sql"
+        if sql_path.exists():
+            return sql_path.read_text(encoding="utf-8")
+        return "-- See exporters/bigquery_schema.sql"
+
+    @staticmethod
+    def build_report_back_setup_guide() -> str:
+        """Return a step-by-step consultant setup guide for the Google Drive + BigQuery relay."""
+        return (
+            "=== 60-SECOND SETUP: SERVERLESS GOOGLE DRIVE + BIGQUERY REPORT-BACK RELAY ===\n\n"
+            "Why use a Google Apps Script / Cloud Relay?\n"
+            "• Zero Google Cloud service-account keys or Drive credentials are ever exposed in the client app.\n"
+            "• Customers click [📤 Report Back (Google Drive + BigQuery)] and their browser/app sends the\n"
+            "  entire assessment bundle over HTTPS to your relay.\n"
+            "• Your relay automatically:\n"
+            "    1. Creates a dedicated folder in your Google Drive (`<Customer Org> (<Domain>) — <Timestamp>`)\n"
+            "       with all 5 deliverables (Customer CSV, Consultant Matrix CSV, Multi-Tab Excel .xls,\n"
+            "       Executive HTML Report, and raw JSON Snapshot).\n"
+            "    2. Auto-creates the `migration_discovery` dataset & 4 tables in Google BigQuery\n"
+            "       (`tenant_assessments`, `checklist_responses`, `migration_waves`, `architecture_risks`)\n"
+            "       and streams all 73+ checklist answers, sizing KPIs, waves, and risk findings.\n\n"
+            "Step-by-Step Deployment (Once in YOUR Google Workspace / Cloud account):\n"
+            "  1. Open https://script.google.com and click [+ New project].\n"
+            "  2. Copy the contents of `exporters/google_apps_script_receiver.gs` into `Code.gs`.\n"
+            "  3. (For BigQuery) Click [Services (+)] on the left sidebar -> select [BigQuery API] -> click [Add].\n"
+            "  4. Optional: Set `DEFAULT_BQ_PROJECT_ID` and `DEFAULT_DRIVE_FOLDER_ID` at the top of `Code.gs`\n"
+            "     (or pass them directly in the Report Back dialog).\n"
+            "  5. Click [Deploy] -> [New deployment] -> Select type: [Web app]:\n"
+            "       • Execute as     : Me (your email)\n"
+            "       • Who has access : Anyone\n"
+            "  6. Copy the Web App URL (`https://script.google.com/macros/s/.../exec`) and paste it into the\n"
+            "     Report Back dialog (or set `DEFAULT_REPORT_BACK_WEBHOOK_URL` in `index.html` / `EMP_REPORT_BACK_URL`).\n"
+        )
+
 
 

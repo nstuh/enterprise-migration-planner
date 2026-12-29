@@ -22,8 +22,15 @@ from core.sso_auth import (
     DEFAULT_PUBLIC_CLIENT_ID,
     SCOPE_PROFILES,
     EntraAuthManager,
+    compute_scope_tier_plan,
 )
-from exporters.report_exporter import ReportExporter
+from exporters.report_exporter import (
+    DEFAULT_BQ_DATASET_ID,
+    DEFAULT_BQ_PROJECT_ID,
+    DEFAULT_DRIVE_FOLDER_ID,
+    DEFAULT_REPORT_BACK_WEBHOOK_URL,
+    ReportExporter,
+)
 from planner.checklist_mapper import ChecklistMapper, ChecklistRow
 from planner.eta_engine import (
     MigrationETAEngine,
@@ -155,12 +162,13 @@ INDEX_HTML = """<!DOCTYPE html>
 
     <!-- Mode A: Interactive Microsoft Single Sign-On (Default) -->
     <div id="ssoControls" class="controls-row">
-      <label>Permission Scope:
+      <label>Execution Style (Read-Only Scopes):
         <select id="scopeSelect">
-          <option value="full_discovery">Full Discovery + Self-Revoke (Recommended)</option>
-          <option value="core_least_privilege">Core Least Privilege</option>
-          <option value="permission_lifecycle">Permission Lifecycle &amp; Dedicated App</option>
-          <option value="minimal_bootstrap">Minimal Bootstrap</option>
+          <option value="minimal_bootstrap">Level 1: Basic Directory &amp; Users Read-Only (4 Scopes)</option>
+          <option value="core_least_privilege">Level 2: Users, Groups/Teams Members &amp; Usage Read-Only (8 Scopes)</option>
+          <option value="standard_workloads">Level 3: Workloads, SharePoint, Teams &amp; SSO Read-Only (13 Scopes)</option>
+          <option value="full_discovery" selected>Level 4: Full Enterprise Read-Only Discovery (18 Scopes — 100% Read-Only)</option>
+          <option value="permission_lifecycle">Level 5 (Step-Up): Automated API Grant Revocation</option>
         </select>
       </label>
       <label style="font-size:13px;"><input type="checkbox" id="consentChk"> Prompt Admin Consent</label>
@@ -197,9 +205,61 @@ INDEX_HTML = """<!DOCTYPE html>
       <div id="progText" style="font-size:12px;color:#cbd5e1;margin-top:6px;">Ready.</div>
     </div>
     <button class="indigo" onclick="window.location='/api/export/customer_csv'">⬇ Customer CSV</button>
+    <button class="indigo" onclick="window.location='/api/export/user_usage_csv'">👥 Users CSV</button>
+    <button class="indigo" onclick="window.location='/api/export/groups_teams_csv'">👪 Groups/Teams CSV</button>
     <button class="indigo" onclick="window.location='/api/export/excel'">⬇ Multi-Tab Excel (.xls)</button>
     <button class="indigo" onclick="window.open('/api/export/html', '_blank')">⬇ Executive Report</button>
+    <button style="background:linear-gradient(135deg,#059669,#2563eb)" onclick="openReportBackModal()">📤 Report Back (Drive + BigQuery)</button>
+    <button style="background:#be123c" onclick="wipeScreenData()">🧹 Wipe Screen Data</button>
     <button style="background:#dc2626" onclick="revokePermissionsAndProof()">🛡 Revoke Permissions & Proof</button>
+  </div>
+
+  <!-- Modal: Report Back to Google Drive & BigQuery -->
+  <div id="reportBackModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:1000;align-items:center;justify-content:center;padding:20px;">
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;max-width:820px;width:100%;max-height:88vh;overflow-y:auto;padding:22px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div>
+          <h3 style="margin:0;">📤 Report Back Assessment to Google Drive &amp; BigQuery</h3>
+          <div style="font-size:12px;color:var(--muted);margin-top:3px;">Sends all 5 deliverables to your Google Drive folder and streams 73+ checklist answers, waves, and risks into BigQuery.</div>
+        </div>
+        <button class="gray" onclick="closeReportBackModal()">Close</button>
+      </div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px;background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:10px 14px;">
+        <label style="font-size:13px;font-weight:600;cursor:pointer;"><input type="checkbox" id="rbDriveChk" checked> 📁 Upload 5 Deliverables to Google Drive</label>
+        <label style="font-size:13px;font-weight:600;cursor:pointer;"><input type="checkbox" id="rbBqChk" checked> 📊 Stream Telemetry &amp; 73 Checklist Rows to BigQuery</label>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+        <div style="grid-column:span 2;">
+          <label style="font-size:12px;color:#93c5fd;font-weight:600;display:block;margin-bottom:4px;">Serverless Relay Webhook URL (Google Apps Script <code>/exec</code> or Cloud Function URL):</label>
+          <input id="rbWebhookInput" placeholder="https://script.google.com/macros/s/AKfycb.../exec" style="width:100%;font-family:monospace;">
+        </div>
+        <div>
+          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px;">Submitted By (Email / Name):</label>
+          <input id="rbSubmittedByInput" placeholder="admin@customer.com" style="width:100%;">
+        </div>
+        <div>
+          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px;">Assessment Notes (Optional):</label>
+          <input id="rbNotesInput" placeholder="Phase 1 Discovery Complete" style="width:100%;">
+        </div>
+        <div>
+          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px;">BigQuery Project ID (Optional override):</label>
+          <input id="rbBqProjectInput" placeholder="my-gcp-project" style="width:100%;font-family:monospace;">
+        </div>
+        <div>
+          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px;">BigQuery Dataset ID / Drive Folder ID:</label>
+          <div style="display:flex;gap:6px;">
+            <input id="rbBqDatasetInput" value="migration_discovery" placeholder="migration_discovery" style="width:50%;font-family:monospace;">
+            <input id="rbDriveFolderInput" placeholder="Optional Drive Folder ID" style="width:50%;font-family:monospace;">
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+        <button class="green" id="rbSendBtn" onclick="sendReportBack()">🚀 Send Assessment to Google Drive &amp; BigQuery</button>
+        <button class="teal" onclick="copyAppsScriptCode(this)">📋 Copy Google Apps Script Receiver (Code.gs)</button>
+      </div>
+      <div id="rbResultBox" style="display:none;margin-bottom:10px;"></div>
+      <pre id="rbGuidePre" style="background:#0f172a;padding:12px;border-radius:8px;border:1px solid var(--border);color:#cbd5e1;font-size:12px;white-space:pre-wrap;max-height:200px;overflow-y:auto;"></pre>
+    </div>
   </div>
 
   <div class="tabs">
@@ -363,6 +423,19 @@ INDEX_HTML = """<!DOCTYPE html>
       document.getElementById('offboardingPre').textContent = d.report || JSON.stringify(d, null, 2);
     }
 
+    async function wipeScreenData(afterRevoke = false) {
+      const promptMsg = afterRevoke
+        ? 'Permissions have been revoked in Microsoft Entra. Would you like to wipe all discovered tenant data from the screen and memory now? (Click Cancel to export deliverables first, or OK to wipe now.)'
+        : 'Wipe all discovered tenant data (users, groups, checklist answers, waves) from the screen and server memory now?';
+      if (!confirm(promptMsg)) return;
+      await fetch('/api/wipe_data', {method: 'POST'});
+      appData = { checklist: [], waves: [], findings: [], kpis: {}, users_inventory: [], groups_inventory: [] };
+      document.getElementById('checklistBody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:#34d399;font-weight:700;padding:18px;">🔒 All tenant data wiped from screen and memory.</td></tr>';
+      document.getElementById('wavesBody').innerHTML = '';
+      document.getElementById('risksBody').innerHTML = '';
+      document.getElementById('kpiGrid').innerHTML = '';
+    }
+
     async function revokePermissionsAndProof() {
       if (!confirm('Revoke all OAuth2 permission grants in the tenant, clear the local session cache, and generate the Client Permission Revocation Certificate?')) return;
       const r = await fetch('/api/permissions/revoke', {method: 'POST'});
@@ -370,6 +443,103 @@ INDEX_HTML = """<!DOCTYPE html>
       document.getElementById('offboardingPre').textContent = d.report || JSON.stringify(d, null, 2);
       if (d.certificate_ready) {
         window.open('/api/export/revocation_html', '_blank');
+      }
+      await wipeScreenData(true);
+    }
+
+    let cachedAppsScriptCode = '';
+
+    async function openReportBackModal() {
+      document.getElementById('reportBackModal').style.display = 'flex';
+      const r = await fetch('/api/report_back/setup');
+      const d = await r.json();
+      cachedAppsScriptCode = d.apps_script_code || '';
+      document.getElementById('rbGuidePre').textContent = d.setup_guide || '';
+      const wh = document.getElementById('rbWebhookInput');
+      if (!wh.value) wh.value = localStorage.getItem('emp_report_back_url') || d.default_webhook_url || '';
+      const bqp = document.getElementById('rbBqProjectInput');
+      if (!bqp.value) bqp.value = localStorage.getItem('emp_bq_project_id') || d.default_bq_project_id || '';
+      const bqd = document.getElementById('rbBqDatasetInput');
+      if (!bqd.value) bqd.value = localStorage.getItem('emp_bq_dataset_id') || d.default_bq_dataset_id || 'migration_discovery';
+      const df = document.getElementById('rbDriveFolderInput');
+      if (!df.value) df.value = localStorage.getItem('emp_drive_folder_id') || d.default_drive_folder_id || '';
+      const sub = document.getElementById('rbSubmittedByInput');
+      if (!sub.value && d.user_principal_name) sub.value = d.user_principal_name;
+    }
+
+    function closeReportBackModal() {
+      document.getElementById('reportBackModal').style.display = 'none';
+    }
+
+    function copyAppsScriptCode(btn) {
+      if (cachedAppsScriptCode) {
+        navigator.clipboard.writeText(cachedAppsScriptCode);
+        document.getElementById('rbGuidePre').textContent = cachedAppsScriptCode;
+      }
+      if (btn) {
+        const orig = btn.textContent;
+        btn.textContent = '✓ Copied Code.gs to Clipboard!';
+        setTimeout(() => { btn.textContent = orig; }, 2500);
+      }
+    }
+
+    async function sendReportBack() {
+      const box = document.getElementById('rbResultBox');
+      const btn = document.getElementById('rbSendBtn');
+      const webhookUrl = document.getElementById('rbWebhookInput').value.trim();
+      const submittedBy = document.getElementById('rbSubmittedByInput').value.trim();
+      const notes = document.getElementById('rbNotesInput').value.trim();
+      const bqProjectId = document.getElementById('rbBqProjectInput').value.trim();
+      const bqDatasetId = document.getElementById('rbBqDatasetInput').value.trim() || 'migration_discovery';
+      const driveFolderId = document.getElementById('rbDriveFolderInput').value.trim();
+      const enableDrive = document.getElementById('rbDriveChk').checked;
+      const enableBigQuery = document.getElementById('rbBqChk').checked;
+
+      if (webhookUrl) localStorage.setItem('emp_report_back_url', webhookUrl);
+      if (bqProjectId) localStorage.setItem('emp_bq_project_id', bqProjectId);
+      if (bqDatasetId) localStorage.setItem('emp_bq_dataset_id', bqDatasetId);
+      if (driveFolderId) localStorage.setItem('emp_drive_folder_id', driveFolderId);
+
+      btn.disabled = true;
+      btn.textContent = '⏳ Uploading to Google Drive & Streaming to BigQuery...';
+      box.style.display = 'block';
+      box.innerHTML = '<div style="padding:10px;background:#0f2942;border:1px solid #0284c7;border-radius:8px;color:#38bdf8;font-size:13px;">Transmitting assessment deliverables &amp; BigQuery rows...</div>';
+
+      try {
+        const r = await fetch('/api/report_back', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            webhook_url: webhookUrl,
+            submitted_by: submittedBy,
+            notes: notes,
+            bq_project_id: bqProjectId,
+            bq_dataset_id: bqDatasetId,
+            drive_folder_id: driveFolderId,
+            enable_drive: enableDrive,
+            enable_bigquery: enableBigQuery
+          })
+        });
+        const d = await r.json();
+        if (!d.ok) throw new Error(d.error || 'Report back failed');
+        const res = d.result || {};
+        const drive = res.drive || {};
+        const bq = res.bigquery || {};
+        const folderHtml = drive.folderUrl
+          ? `<div style="margin-top:6px;">📁 <strong>Google Drive Folder:</strong> <a href="${drive.folderUrl}" target="_blank" style="color:#34d399;font-weight:700;">Open ${drive.folderName || 'Tenant Folder'} &rarr;</a></div>`
+          : '';
+        const bqHtml = bq.streamed
+          ? `<div style="margin-top:4px;">📊 <strong>BigQuery Streamed:</strong> <code>${bq.projectId}.${bq.datasetId}</code></div>`
+          : (bq.message ? `<div style="margin-top:4px;">📊 <strong>BigQuery:</strong> ${bq.message}</div>` : '');
+        box.innerHTML = `<div style="padding:12px;background:rgba(16,185,129,0.18);border:1px solid #10b981;border-radius:8px;color:#ecfdf5;font-size:13px;">
+          <div style="font-weight:700;color:#34d399;">✓ Assessment Sent! (ID: <code>${res.assessmentId || d.assessment_id}</code>)</div>
+          ${folderHtml}${bqHtml}
+        </div>`;
+      } catch (e) {
+        box.innerHTML = `<div style="padding:12px;background:rgba(239,68,68,0.18);border:1px solid #ef4444;border-radius:8px;color:#fca5a5;font-size:13px;"><strong>Error:</strong> ${e.message}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🚀 Send Assessment to Google Drive & BigQuery';
       }
     }
 
@@ -449,25 +619,35 @@ INDEX_HTML = """<!DOCTYPE html>
     }
 
     async function startBrowserSSO() {
+      const prof = document.getElementById('scopeSelect').value;
+      const spRes = await fetch('/api/permissions/scope_plan?profile=' + encodeURIComponent(prof));
+      const sp = await spRes.json();
+      const nextMsg = sp.nextHigherTier ? `\n\nNext Higher Level (${sp.nextHigherTier.title}) would require +${sp.nextHigherTier.additionalScopesRequired.length} extra scope(s): ${sp.nextHigherTier.additionalScopesRequired.join(', ')}` : '';
+      if (!confirm(`Pre-Entra Scope Review (${sp.title}):\nAccess Policy: ${sp.isStrictlyReadOnly ? '100% Read-Only' : 'Step-Up Revocation'}\n\nScopes to be requested:\n• ${(sp.requiredScopes || []).join('\n• ')}${nextMsg}\n\nProceed to Microsoft Entra ID?`)) return;
       await fetch('/api/sso/browser', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
           tenant_id: 'organizations',
           login_hint: '',
-          scope_profile: document.getElementById('scopeSelect').value,
+          scope_profile: prof,
           prompt_consent: document.getElementById('consentChk').checked
         })
       });
     }
 
     async function startDeviceCodeSSO() {
+      const prof = document.getElementById('scopeSelect').value;
+      const spRes = await fetch('/api/permissions/scope_plan?profile=' + encodeURIComponent(prof));
+      const sp = await spRes.json();
+      const nextMsg = sp.nextHigherTier ? `\n\nNext Higher Level (${sp.nextHigherTier.title}) would require +${sp.nextHigherTier.additionalScopesRequired.length} extra scope(s): ${sp.nextHigherTier.additionalScopesRequired.join(', ')}` : '';
+      if (!confirm(`Pre-Entra Scope Review (${sp.title}):\nAccess Policy: ${sp.isStrictlyReadOnly ? '100% Read-Only' : 'Step-Up Revocation'}\n\nScopes to be requested:\n• ${(sp.requiredScopes || []).join('\n• ')}${nextMsg}\n\nGenerate Device Code for Microsoft Entra ID?`)) return;
       await fetch('/api/sso/device_code', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
           tenant_id: 'organizations',
-          scope_profile: document.getElementById('scopeSelect').value
+          scope_profile: prof
         })
       });
     }
@@ -679,6 +859,8 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                         "teams": b.files_teams.total_teams,
                         "teams_eta": format_duration_dhms(p.teams_full_seconds),
                     },
+                    "users_inventory": [asdict(u) for u in b.user_usage_inventory],
+                    "groups_inventory": [asdict(g) for g in b.groups_usage_inventory],
                 }
             )
             return
@@ -693,6 +875,30 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                 self.send_response(200)
                 self.send_header("Content-Type", "text/csv; charset=utf-8")
                 self.send_header("Content-Disposition", 'attachment; filename="Deployment_Checklist_Customer_Format.csv"')
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
+            if parsed.path == "/api/export/user_usage_csv":
+                out = ReportExporter.export_user_usage_csv(
+                    STATE.bundle, tmp_dir / "User_Usage_Inventory.csv"
+                )
+                data = out.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/csv; charset=utf-8")
+                self.send_header("Content-Disposition", 'attachment; filename="User_Usage_Inventory.csv"')
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
+            if parsed.path == "/api/export/groups_teams_csv":
+                out = ReportExporter.export_groups_teams_csv(
+                    STATE.bundle, tmp_dir / "Groups_Teams_And_Members.csv"
+                )
+                data = out.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/csv; charset=utf-8")
+                self.send_header("Content-Disposition", 'attachment; filename="Groups_Teams_And_Members.csv"')
                 self.send_header("Content-Length", str(len(data)))
                 self.end_headers()
                 self.wfile.write(data)
@@ -743,6 +949,13 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
             self.wfile.write(data)
             return
 
+        if parsed.path.startswith("/api/permissions/scope_plan"):
+            qs = urllib.parse.parse_qs(parsed.query)
+            prof = (qs.get("profile") or ["full_discovery"])[0]
+            cur_scopes = list(STATE.auth.session_info.all_permissions) if STATE.auth.session_info else None
+            self._send_json(compute_scope_tier_plan(prof, cur_scopes))
+            return
+
         if parsed.path == "/api/permissions/app_only_guide":
             self._send_json(
                 {
@@ -750,6 +963,22 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                     "permissions_csv": ", ".join(
                         EntraPermissionLifecycleManager.get_app_only_permission_names()
                     ),
+                }
+            )
+            return
+
+        if parsed.path == "/api/report_back/setup":
+            s = STATE.auth.session_info
+            self._send_json(
+                {
+                    "default_webhook_url": DEFAULT_REPORT_BACK_WEBHOOK_URL,
+                    "default_bq_project_id": DEFAULT_BQ_PROJECT_ID,
+                    "default_bq_dataset_id": DEFAULT_BQ_DATASET_ID,
+                    "default_drive_folder_id": DEFAULT_DRIVE_FOLDER_ID,
+                    "user_principal_name": s.user_principal_name if s else "",
+                    "setup_guide": ReportExporter.build_report_back_setup_guide(),
+                    "apps_script_code": ReportExporter.get_google_apps_script_receiver_code(),
+                    "bigquery_ddl": ReportExporter.get_bigquery_ddl_schema(),
                 }
             )
             return
@@ -942,6 +1171,58 @@ class _DashboardHandler(http.server.BaseHTTPRequestHandler):
                 )
             except Exception as exc:
                 self._send_json({"report": f"Revocation error: {exc}"})
+            return
+
+        if self.path == "/api/wipe_data":
+            STATE.bundle = None
+            STATE.checklist_rows = []
+            STATE.migration_plan = None
+            STATE.findings = []
+            STATE.progress_pct = 0.0
+            STATE.progress_msg = "All discovered tenant data wiped from screen and server memory."
+            self._send_json({"ok": True, "message": STATE.progress_msg})
+            return
+
+        if self.path == "/api/report_back":
+            try:
+                bundle = STATE.bundle or TenantDiscoveryBundle()
+                plan = STATE.migration_plan or MigrationETAEngine().build_migration_plan(bundle)
+                findings = STATE.findings or RiskAdvisor().analyze(bundle)
+                s = STATE.auth.session_info
+                payload = ReportExporter.build_report_back_payload(
+                    bundle=bundle,
+                    checklist_rows=STATE.checklist_rows,
+                    plan=plan,
+                    findings=findings,
+                    revocation_receipt=STATE.last_revocation_receipt,
+                    submitted_by=str(
+                        body.get("submitted_by")
+                        or (s.user_principal_name if s else "Customer / Consultant")
+                    ),
+                    notes=str(body.get("notes") or ""),
+                    app_surface="python_web_dashboard",
+                    bq_project_id=str(body.get("bq_project_id") or DEFAULT_BQ_PROJECT_ID),
+                    bq_dataset_id=str(
+                        body.get("bq_dataset_id") or DEFAULT_BQ_DATASET_ID or "migration_discovery"
+                    ),
+                    drive_folder_id=str(body.get("drive_folder_id") or DEFAULT_DRIVE_FOLDER_ID),
+                    enable_drive=bool(body.get("enable_drive", True)),
+                    enable_bigquery=bool(body.get("enable_bigquery", True)),
+                )
+                webhook_url = str(body.get("webhook_url") or DEFAULT_REPORT_BACK_WEBHOOK_URL).strip()
+                result = ReportExporter.send_report_back_webhook(webhook_url, payload)
+                STATE.progress_msg = (
+                    f"Reported assessment {payload['metadata']['assessmentId']} back to Google Drive & BigQuery."
+                )
+                self._send_json(
+                    {
+                        "ok": True,
+                        "assessment_id": payload["metadata"]["assessmentId"],
+                        "result": result,
+                    }
+                )
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)})
             return
 
         self.send_response(404)

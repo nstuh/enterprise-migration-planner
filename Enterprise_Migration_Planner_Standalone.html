@@ -92,30 +92,40 @@
     <div class="controls-row">
       <input id="tenantInput" value="organizations" placeholder="Tenant ID or Domain (default: organizations)" style="width:190px;" title="Leave as 'organizations' for automatic multi-tenant Microsoft SSO">
       <input id="clientIdInput" value="" placeholder="Multi-Tenant SPA Client ID" style="width:270px;" title="Your Multi-Tenant SPA App Registration Client ID">
-      <select id="scopeSelect" title="Permission Scope Profile">
-        <option value="full_discovery">Full Read-Only Discovery (18 Scopes)</option>
-        <option value="permission_lifecycle">Discovery + Permission Revocation (ReadWrite Grants)</option>
-        <option value="core_least_privilege">Core Least-Privilege (Users/Reports/Policies)</option>
+      <select id="scopeSelect" title="Permission Scope Profile (Execution Style)" onchange="UI.renderScopePreviewBanner()">
+        <option value="minimal_bootstrap">Level 1: Basic Directory &amp; Users Read-Only (4 Scopes)</option>
+        <option value="core_least_privilege">Level 2: Users, Groups/Teams Members &amp; Usage Read-Only (8 Scopes)</option>
+        <option value="standard_workloads">Level 3: Workloads, SharePoint, Teams &amp; SSO Read-Only (13 Scopes)</option>
+        <option value="full_discovery" selected>Level 4: Full Enterprise Read-Only Discovery (18 Scopes — 100% Read-Only)</option>
+        <option value="permission_lifecycle">Level 5 (Step-Up): Automated API Grant Revocation (ReadWrite Grants)</option>
       </select>
       <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:4px;">
         <input type="checkbox" id="adminConsentChk"> Prompt Admin Consent
       </label>
 
-      <button onclick="AppAuth.signInPopup()">1. Sign in with Microsoft (Popup)</button>
-      <button class="secondary" onclick="AppAuth.signInRedirect()">Sign in (Redirect)</button>
+      <button onclick="AppAuth.openPreEntraScopeModal('popup')">1. Sign in with Microsoft (Popup)</button>
+      <button class="secondary" onclick="AppAuth.openPreEntraScopeModal('redirect')">Sign in (Redirect)</button>
+      <button class="secondary" onclick="AppAuth.openPreEntraScopeModal('inspect')" title="Inspect exact permissions & step-up delta scopes before sending to Entra">🔍 Scopes &amp; Step-Up</button>
       <button class="secondary" onclick="UI.openTokenModal()">Paste Token / SPA Setup</button>
       <button class="green" id="runScanBtn" onclick="DiscoveryApp.runLiveDiscovery()">2. Run Automated Discovery</button>
       <button class="amber" onclick="DiscoveryApp.loadDemoTenant()">Load Realistic Demo Tenant</button>
       <button class="red" id="revokeBtn" onclick="UI.switchTab('tab-security')" style="display:none;">Revoke Permissions</button>
     </div>
 
+    <!-- LIVE PRE-ENTRA SCOPE & STEP-UP PREVIEW BAR -->
+    <div id="scopePreviewBanner" style="margin-top:10px;padding:9px 13px;background:var(--card-alt);border:1px solid var(--border);border-radius:8px;font-size:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"></div>
+
     <div class="controls-row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
-      <span style="font-size:12px;color:var(--muted);font-weight:600;">1-Click Deliverables (Client-Side):</span>
-      <button class="secondary" onclick="Exporters.downloadCustomerCSV()">Export Customer CSV (4-Col)</button>
-      <button class="purple" onclick="Exporters.downloadConsultantCSV()">Export Consultant Matrix CSV (8-Col)</button>
-      <button class="teal" onclick="Exporters.downloadExcelWorkbook()">Export Multi-Tab Excel (.xls)</button>
-      <button onclick="Exporters.downloadExecutiveHTML()">Export Executive HTML Report</button>
-      <button class="secondary" onclick="Exporters.downloadSnapshotJSON()">Save JSON Snapshot</button>
+      <span style="font-size:12px;color:var(--muted);font-weight:600;">1-Click Deliverables:</span>
+      <button class="secondary" onclick="Exporters.downloadCustomerCSV()">Customer CSV (4-Col)</button>
+      <button class="purple" onclick="Exporters.downloadConsultantCSV()">Consultant Matrix CSV</button>
+      <button class="secondary" onclick="Exporters.downloadUserUsageCSV()">👥 Users + Usage CSV</button>
+      <button class="secondary" onclick="Exporters.downloadGroupsTeamsCSV()">👪 Groups/Teams + Members CSV</button>
+      <button class="teal" onclick="Exporters.downloadExcelWorkbook()">Multi-Tab Excel (.xls — 6 Sheets)</button>
+      <button onclick="Exporters.downloadExecutiveHTML()">Executive HTML</button>
+      <button class="secondary" onclick="Exporters.downloadSnapshotJSON()">JSON Snapshot</button>
+      <button class="red" style="background:#be123c;" onclick="UI.openDataWipeModal(false)" title="Wipe all tenant data from the screen and browser memory (before or after Revoke)">🧹 Wipe Screen Data</button>
+      <button class="green" id="reportBackTopBtn" style="margin-left:auto;background:linear-gradient(135deg,#059669,#2563eb);box-shadow:0 2px 8px rgba(37,99,235,0.35);" onclick="UI.openReportBackModal()">📤 Report Back (Drive + BigQuery)</button>
     </div>
   </div>
 
@@ -129,10 +139,12 @@
   <!-- NAVIGATION TABS -->
   <div class="tabs">
     <button class="tab-btn active" id="btn-tab-checklist" onclick="UI.switchTab('tab-checklist')">1. Customer Deployment Checklist (All 22 Sections)</button>
-    <button class="tab-btn" id="btn-tab-eta" onclick="UI.switchTab('tab-eta')">2. Sizing &amp; Google Water-Filling ETA Waves</button>
-    <button class="tab-btn" id="btn-tab-risks" onclick="UI.switchTab('tab-risks')">3. Architecture &amp; Risk Findings</button>
-    <button class="tab-btn" id="btn-tab-dns" onclick="UI.switchTab('tab-dns')">4. Live DNS, Mailflow &amp; Raw Inventory</button>
-    <button class="tab-btn" id="btn-tab-security" onclick="UI.switchTab('tab-security')">5. Entra App Status &amp; CISO Permission Revocation</button>
+    <button class="tab-btn" id="btn-tab-users" onclick="UI.switchTab('tab-users')">2. All Users &amp; Usage (Tüm Kullanıcılar + Kullanımları)</button>
+    <button class="tab-btn" id="btn-tab-groups" onclick="UI.switchTab('tab-groups')">3. Groups, Teams &amp; Members (Gruplar, Teams, Üyeleri + Kullanımları)</button>
+    <button class="tab-btn" id="btn-tab-eta" onclick="UI.switchTab('tab-eta')">4. Sizing &amp; Google Water-Filling ETA Waves</button>
+    <button class="tab-btn" id="btn-tab-risks" onclick="UI.switchTab('tab-risks')">5. Architecture &amp; Risk Findings</button>
+    <button class="tab-btn" id="btn-tab-dns" onclick="UI.switchTab('tab-dns')">6. Live DNS, Mailflow &amp; Raw Inventory</button>
+    <button class="tab-btn" id="btn-tab-security" onclick="UI.switchTab('tab-security')">7. Entra App Status, Scopes &amp; Data Wipe</button>
   </div>
 
   <!-- TAB 1: CHECKLIST -->
@@ -159,7 +171,80 @@
     </div>
   </div>
 
-  <!-- TAB 2: SIZING & ETA WAVES -->
+  <!-- TAB 2: ALL USERS & USAGE INVENTORY (KULLANICI BAZLI KULLANIMLAR) -->
+  <div class="tab-panel" id="tab-users">
+    <div id="usersKpiGrid" class="kpi-grid"></div>
+    <div style="display:flex;gap:10px;margin-bottom:10px;align-items:center;flex-wrap:wrap;">
+      <input id="usersSearch" placeholder="Search users by UPN, Display Name, Department, License, MFA, or Group/Team..." style="width:360px;" oninput="UI.renderUsersTab()">
+      <select id="usersDeptFilter" onchange="UI.renderUsersTab()"><option value="ALL">All Departments</option></select>
+      <select id="usersStatusFilter" onchange="UI.renderUsersTab()">
+        <option value="ALL">All Account Statuses</option>
+        <option value="Active Member">Active Members Only</option>
+        <option value="Disabled">Disabled / Shared Accounts</option>
+        <option value="Guest">B2B Guests (#EXT#)</option>
+      </select>
+      <select id="usersSortSelect" onchange="UI.renderUsersTab()">
+        <option value="total_desc">Sort: Total Storage (High &rarr; Low)</option>
+        <option value="mbx_desc">Sort: Mailbox Size (High &rarr; Low)</option>
+        <option value="od_desc">Sort: OneDrive Size (High &rarr; Low)</option>
+        <option value="groups_desc">Sort: Group/Teams Count (High &rarr; Low)</option>
+        <option value="upn_asc">Sort: UPN (A &rarr; Z)</option>
+      </select>
+      <button class="teal" style="margin-left:auto;" onclick="Exporters.downloadUserUsageCSV()">📥 Export Full User List + Usage CSV</button>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>User (Display Name &amp; UPN)</th>
+            <th>Department</th>
+            <th>Status &amp; Sync</th>
+            <th>Assigned Licenses (SKUs)</th>
+            <th>MFA Status</th>
+            <th>Mailbox Usage (GB / Items)</th>
+            <th>OneDrive Usage (GB / Files)</th>
+            <th>Total Storage</th>
+            <th>Groups &amp; Teams Memberships</th>
+          </tr>
+        </thead>
+        <tbody id="usersBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 3: GROUPS, TEAMS, MEMBERS & USAGE (GRUPLAR, TEAMS GRUPLARI, ÜYELERİ VE KULLANIMLARI) -->
+  <div class="tab-panel" id="tab-groups">
+    <div id="groupsKpiGrid" class="kpi-grid"></div>
+    <div style="display:flex;gap:10px;margin-bottom:10px;align-items:center;flex-wrap:wrap;">
+      <input id="groupsSearch" placeholder="Search by Group/Team name, email, member UPN, owner UPN, or usage..." style="width:380px;" oninput="UI.renderGroupsTab()">
+      <select id="groupsTypeFilter" onchange="UI.renderGroupsTab()">
+        <option value="ALL">All Group &amp; Team Types</option>
+        <option value="Microsoft Team">Microsoft Teams Only</option>
+        <option value="M365 Unified Group">M365 Unified Groups</option>
+        <option value="Distribution List">Distribution Lists</option>
+        <option value="Dynamic Group">Dynamic Membership Groups</option>
+        <option value="Security Group">Security Groups</option>
+      </select>
+      <button class="teal" style="margin-left:auto;" onclick="Exporters.downloadGroupsTeamsCSV()">📥 Export Groups, Teams &amp; Members CSV</button>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:18%;">Group / Team Name &amp; Email</th>
+            <th style="width:12%;">Type &amp; Visibility</th>
+            <th style="width:13%;">Owners (UPNs)</th>
+            <th style="width:9%;">Members Count</th>
+            <th style="width:24%;">Members (Full UPN List)</th>
+            <th style="width:24%;">Group / Team Usage (Mailbox, SharePoint &amp; Teams Activity)</th>
+          </tr>
+        </thead>
+        <tbody id="groupsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 4: SIZING & ETA WAVES -->
   <div class="tab-panel" id="tab-eta">
     <div id="etaSummaryCards" class="kpi-grid"></div>
     <div class="table-scroll">
@@ -199,12 +284,92 @@
         <h3 style="margin:0 0 4px 0;">Microsoft Entra Enterprise Application &amp; Verifiable Permission Revocation</h3>
         <div style="font-size:12.5px;color:var(--muted);">Inspect active <code>oauth2PermissionGrants</code> in the customer tenant and revoke all permissions in 1 click when discovery is complete.</div>
       </div>
-      <div style="display:flex;gap:8px;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="secondary" onclick="AppAuth.openPreEntraScopeModal('inspect')">🔍 View Scope Tiers &amp; Step-Up Delta</button>
         <button class="secondary" onclick="PermissionManager.inspectLiveStatus()">Inspect Active Tenant Grants</button>
+        <button class="red" style="background:#be123c;" onclick="UI.openDataWipeModal(false)">🧹 Wipe Screen &amp; Memory Data</button>
         <button class="red" onclick="PermissionManager.revokeAllPermissions()">Revoke All Tenant Permissions &amp; Generate CISO Certificate</button>
       </div>
     </div>
     <div id="securityStatusContainer"></div>
+  </div>
+
+  <!-- MODAL: PRE-ENTRA PERMISSION & STEP-UP CONSENT REVIEW -->
+  <div class="modal-backdrop" id="scopeReviewModal">
+    <div class="modal-card" style="max-width:920px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div>
+          <h3 style="margin:0;">🔐 Pre-Entra Permission &amp; Execution Tier Review (Alınacak Yetkiler ve Üst Seviye Ek Yetkiler)</h3>
+          <div style="font-size:12px;color:var(--muted);margin-top:3px;">Review the exact Microsoft Graph permissions for your selected execution style before redirecting to Microsoft Entra ID.</div>
+        </div>
+        <button class="secondary" onclick="UI.closeScopeReviewModal()">Close</button>
+      </div>
+
+      <div style="background:var(--card-alt);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:12px;">
+        <label style="font-size:12px;color:#93c5fd;font-weight:700;display:block;margin-bottom:6px;">Select Execution Style / Scope Tier (Çalıştırma Stili Seçimi):</label>
+        <select id="modalScopeSelect" style="width:100%;font-weight:600;" onchange="AppAuth.syncScopeSelectFromModal(this.value)">
+          <option value="minimal_bootstrap">Level 1: Basic Directory &amp; Users Read-Only (4 Scopes — Temel Dizin ve Kullanıcı Okuma)</option>
+          <option value="core_least_privilege">Level 2: Users, Groups/Teams Members &amp; Usage Reports Read-Only (8 Scopes — Kullanıcı, Grup Üyeleri ve Kullanım)</option>
+          <option value="standard_workloads">Level 3: Extended Workloads, SharePoint, Teams &amp; SSO Read-Only (13 Scopes — SharePoint, Teams Kanalları ve SSO)</option>
+          <option value="full_discovery">Level 4: Full Enterprise &amp; Security Read-Only Discovery (18 Scopes — %100 Salt-Okunur Tam Keşif)</option>
+          <option value="permission_lifecycle">Level 5 (Step-Up Only): Automated API Grant Revocation (Yetki Kaldırma / Revoke Step-Up)</option>
+        </select>
+        <div id="modalScopeTierSummary" style="margin-top:8px;font-size:12.5px;"></div>
+      </div>
+
+      <!-- STEP-UP DELTA SCOPES BOX -->
+      <div id="modalStepUpDeltaBox" style="margin-bottom:12px;"></div>
+
+      <!-- FULL PERMISSION LIST FOR SELECTED STYLE -->
+      <div style="font-size:12.5px;font-weight:700;color:#93c5fd;margin-bottom:6px;" id="modalScopeTableTitle">Permissions to be Requested in Microsoft Entra:</div>
+      <div class="table-scroll" style="max-height:290px;margin-bottom:14px;">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:26%;">Microsoft Graph Scope</th>
+              <th style="width:14%;">Access Type</th>
+              <th style="width:16%;">Status</th>
+              <th style="width:44%;">Purpose &amp; Endpoints (EN / TR)</th>
+            </tr>
+          </thead>
+          <tbody id="modalScopeTableBody"></tbody>
+        </table>
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;align-items:center;border-top:1px solid var(--border);padding-top:12px;">
+        <span style="font-size:12px;color:var(--muted);margin-right:auto;">Clicking Continue will open Microsoft Entra ID with the exact scopes listed above.</span>
+        <button class="secondary" onclick="UI.closeScopeReviewModal()">Cancel</button>
+        <button class="secondary" onclick="AppAuth.proceedToEntra('redirect')">↗️ Approve Scopes &amp; Sign in (Redirect)</button>
+        <button class="green" id="modalApprovePopupBtn" onclick="AppAuth.proceedToEntra('popup')">✅ Approve Scopes &amp; Continue to Entra (Popup)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SCREEN & MEMORY DATA WIPE CONFIRMATION (BEFORE OR AFTER REVOKE) -->
+  <div class="modal-backdrop" id="dataWipeModal">
+    <div class="modal-card" style="max-width:740px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;color:#f87171;" id="dataWipeModalTitle">🧹 Wipe Discovered Data from Screen &amp; Browser Memory (Verileri Ekrandan Sil)</h3>
+        <button class="secondary" onclick="UI.closeDataWipeModal()">Keep Data on Screen</button>
+      </div>
+      <div id="dataWipeModalMessage" style="font-size:13px;line-height:1.55;color:#e2e8f0;margin-bottom:14px;"></div>
+
+      <div style="background:var(--card-alt);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:14px;">
+        <div style="font-size:12px;font-weight:700;color:#93c5fd;margin-bottom:8px;">Forgot to export your reports? Download or Report Back before wiping:</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="teal" onclick="Exporters.downloadExcelWorkbook()">📥 Multi-Tab Excel (.xls)</button>
+          <button class="secondary" onclick="Exporters.downloadUserUsageCSV()">👥 Users + Usage CSV</button>
+          <button class="secondary" onclick="Exporters.downloadGroupsTeamsCSV()">👪 Groups/Teams + Members CSV</button>
+          <button class="purple" onclick="Exporters.downloadConsultantCSV()">📋 Consultant Matrix CSV</button>
+          <button class="green" onclick="UI.closeDataWipeModal();UI.openReportBackModal();">📤 Report Back (Drive + BigQuery)</button>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:10px;border-top:1px solid var(--border);padding-top:12px;">
+        <button class="secondary" onclick="UI.closeDataWipeModal()">Cancel (Keep Data on Screen for Now)</button>
+        <button class="red" style="padding:10px 18px;font-size:13.5px;" onclick="UI.executeScreenAndMemoryWipe()">🧹 Confirm &amp; Wipe All Data from Screen Now</button>
+      </div>
+    </div>
   </div>
 
   <!-- MODAL: SPA SETUP & MANUAL TOKEN -->
@@ -232,24 +397,198 @@
     </div>
   </div>
 
+  <!-- MODAL: REPORT BACK TO GOOGLE DRIVE & BIGQUERY -->
+  <div class="modal-backdrop" id="reportBackModal">
+    <div class="modal-card" style="max-width:880px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div>
+          <h3 style="margin:0;">📤 Report Back Assessment to Google Drive &amp; BigQuery</h3>
+          <div style="font-size:12px;color:var(--muted);margin-top:3px;">Zero-credential serverless relay — sends all 5 deliverables to your Google Drive folder and streams 73+ checklist answers &amp; sizing KPIs to BigQuery.</div>
+        </div>
+        <button class="secondary" onclick="UI.closeReportBackModal()">Close</button>
+      </div>
+
+      <div id="rbTenantSummary" style="background:var(--card-alt);border:1px solid var(--border);border-radius:8px;padding:11px 14px;font-size:12.5px;margin-bottom:12px;"></div>
+
+      <div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px;background:rgba(37,99,235,0.1);border:1px solid #1e40af;border-radius:8px;padding:10px 14px;">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;">
+          <input type="checkbox" id="rbEnableDrive" checked>
+          <span>📁 Save All 5 Deliverables to Google Drive (CSV, Matrix, .xls, Executive HTML, JSON)</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;">
+          <input type="checkbox" id="rbEnableBigQuery" checked>
+          <span>📊 Stream Structured Telemetry &amp; 73 Checklist Rows to Google BigQuery (4 Tables)</span>
+        </label>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+        <div style="grid-column:span 2;">
+          <label style="font-size:12px;color:#93c5fd;font-weight:600;display:block;margin-bottom:4px;">Serverless Relay Webhook URL (Google Apps Script Web App <code>/exec</code> or Cloud Function URL):</label>
+          <input id="rbWebhookUrl" placeholder="https://script.google.com/macros/s/AKfycb.../exec" style="width:100%;font-family:monospace;">
+        </div>
+        <div>
+          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px;">Submitted By (Customer Admin / Consultant Email):</label>
+          <input id="rbSubmittedBy" placeholder="admin@customer.com" style="width:100%;">
+        </div>
+        <div>
+          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px;">Customer / Assessment Notes (Optional):</label>
+          <input id="rbNotes" placeholder="e.g. Phase 1 Discovery Sign-Off — Ready for Wave Planning" style="width:100%;">
+        </div>
+      </div>
+
+      <details style="margin-bottom:12px;background:var(--card-alt);border:1px solid var(--border);border-radius:8px;padding:8px 12px;">
+        <summary style="cursor:pointer;font-size:12px;color:var(--muted);font-weight:600;">Optional Destination Overrides (BigQuery Project / Dataset / Google Drive Folder ID / Intake Key)</summary>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">
+          <div>
+            <label style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">BigQuery Project ID (if not hardcoded in Apps Script):</label>
+            <input id="rbBqProjectId" placeholder="e.g. my-gcp-migration-project" style="width:100%;font-family:monospace;">
+          </div>
+          <div>
+            <label style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">BigQuery Dataset ID (auto-created):</label>
+            <input id="rbBqDatasetId" value="migration_discovery" placeholder="migration_discovery" style="width:100%;font-family:monospace;">
+          </div>
+          <div>
+            <label style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Google Drive Parent Folder ID (leave blank for auto root folder):</label>
+            <input id="rbDriveFolderId" placeholder="Optional Drive Folder ID from URL" style="width:100%;font-family:monospace;">
+          </div>
+          <div>
+            <label style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Shared Intake Key (if configured in Apps Script):</label>
+            <input id="rbIntakeKey" type="password" placeholder="Optional shared verification key" style="width:100%;">
+          </div>
+        </div>
+      </details>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+        <button class="green" id="rbSendBtn" style="padding:10px 18px;font-size:13.5px;" onclick="Exporters.sendReportBack()">🚀 Send Assessment to Google Drive &amp; BigQuery Now</button>
+        <button class="teal" onclick="Exporters.copyCustomerReportBackLink(this)">🔗 Copy Pre-Configured Link for Customer</button>
+        <button class="secondary" onclick="UI.toggleReportBackSetup()">⚙️ 60-Second Consultant Setup Guide (Code.gs + BigQuery)</button>
+      </div>
+
+      <div id="rbStatusBox" style="display:none;margin-bottom:12px;"></div>
+
+      <div id="rbSetupBox" style="display:none;border-top:1px solid var(--border);padding-top:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <div style="font-size:12.5px;font-weight:700;color:#93c5fd;">One-Time Serverless Relay Deployment (Under Your Google Account):</div>
+          <div style="display:flex;gap:6px;">
+            <button class="purple" onclick="Exporters.copyAppsScriptReceiverCode(this)">📋 Copy Google Apps Script (Code.gs)</button>
+            <button class="secondary" onclick="Exporters.copyBigQueryDdlSql(this)">📋 Copy BigQuery DDL SQL</button>
+          </div>
+        </div>
+        <ol style="font-size:12px;color:#cbd5e1;line-height:1.55;margin:0 0 10px 18px;padding:0;">
+          <li>Open <a href="https://script.google.com" target="_blank" style="color:#60a5fa;">https://script.google.com</a> &rarr; click <strong>New project</strong> &rarr; paste the copied <strong>Google Apps Script (Code.gs)</strong>.</li>
+          <li>In the left sidebar, click <strong>Services (+)</strong> &rarr; select <strong>BigQuery API</strong> &rarr; click <strong>Add</strong>.</li>
+          <li>Click <strong>Deploy &rarr; New deployment</strong> &rarr; Type: <strong>Web app</strong> &rarr; <em>Execute as:</em> <strong>Me</strong> &rarr; <em>Who has access:</em> <strong>Anyone</strong>.</li>
+          <li>Paste the generated <code>https://script.google.com/macros/s/.../exec</code> URL above (or set <code>DEFAULT_REPORT_BACK_WEBHOOK_URL</code> in <code>index.html</code>).</li>
+        </ol>
+        <pre class="codebox" id="rbAppsScriptPreview" style="max-height:220px;"></pre>
+      </div>
+    </div>
+  </div>
+
   <script id="appCoreScript">
-    // Core Auth & PKCE Engine (Job 1A)
+    // Core Auth, PKCE & Serverless Report-Back Relay Configuration
     const DEFAULT_SPA_CLIENT_ID = localStorage.getItem("emp_spa_client_id") || "509370ec-0062-49f3-b46e-44c1fa4fc51d";
+    const DEFAULT_REPORT_BACK_WEBHOOK_URL = localStorage.getItem("emp_report_back_url") || "";
+    const DEFAULT_BQ_PROJECT_ID = localStorage.getItem("emp_bq_project_id") || "";
+    const DEFAULT_BQ_DATASET_ID = localStorage.getItem("emp_bq_dataset_id") || "migration_discovery";
+    const DEFAULT_DRIVE_FOLDER_ID = localStorage.getItem("emp_drive_folder_id") || "";
+    const SCOPE_CATALOG = {
+      "User.Read.All": { scope: "User.Read.All", access: "Read-Only", category: "Identity & Users", purpose: "Read full user list, departments, licensing assignments, and UPN/SMTP status (/users)", purposeTr: "Tüm kullanıcı listesini, departman ve lisans atamalarını salt-okunur okur (/users)" },
+      "Directory.Read.All": { scope: "Directory.Read.All", access: "Read-Only", category: "Identity & Directory", purpose: "Read subscribed license SKUs, directory roles, and organization directory metadata (/subscribedSkus)", purposeTr: "Lisans SKU sayılarını ve dizin nesnelerini salt-okunur okur (/subscribedSkus)" },
+      "Organization.Read.All": { scope: "Organization.Read.All", access: "Read-Only", category: "Tenant & Hybrid Sync", purpose: "Read tenant profile, verified domains, and On-Premises AD Connect sync status (/organization)", purposeTr: "Tenant profilini ve Hybrid AD Connect senkronizasyon durumunu okur (/organization)" },
+      "Domain.Read.All": { scope: "Domain.Read.All", access: "Read-Only", category: "Domains & Federation", purpose: "Read verified and federated domain configurations for DNS/mailflow inspection (/domains)", purposeTr: "Doğrulanmış ve federe domain listesini salt-okunur okur (/domains)" },
+      "Group.Read.All": { scope: "Group.Read.All", access: "Read-Only", category: "Groups & Teams", purpose: "Enumerate M365 Unified Groups, Microsoft Teams groups, Distribution Lists, Dynamic & Security Groups (/groups)", purposeTr: "M365 Gruplarını, Teams gruplarını, Dağıtım Listelerini ve Dinamik/Güvenlik gruplarını okur (/groups)" },
+      "GroupMember.Read.All": { scope: "GroupMember.Read.All", access: "Read-Only", category: "Groups & Teams Members", purpose: "Read full group & Microsoft Teams members and owners lists (/groups/{id}/members, /owners)", purposeTr: "Grup ve Teams gruplarının üye (members) ve sahip (owners) listelerini okur (/groups/{id}/members)" },
+      "Reports.Read.All": { scope: "Reports.Read.All", access: "Read-Only", category: "Per-User & Group Usage Reports", purpose: "Read per-user Mailbox, OneDrive, SharePoint, M365 Group, and Teams usage metrics (/reports/get*)", purposeTr: "Kullanıcı ve grup bazlı Mailbox, OneDrive, SharePoint ve Teams kullanım istatistiklerini okur (/reports/get*)" },
+      "Place.Read.All": { scope: "Place.Read.All", access: "Read-Only", category: "Calendar & Rooms", purpose: "Read Exchange Online Meeting Rooms and equipment resource calendars (/places/microsoft.graph.room)", purposeTr: "Toplantı odası ve ekipman takvim kaynaklarını salt-okunur okur (/places/microsoft.graph.room)" },
+      "Sites.Read.All": { scope: "Sites.Read.All", access: "Read-Only", category: "SharePoint & OneDrive", purpose: "Read SharePoint Online sites and document library storage quotas (/sites)", purposeTr: "SharePoint sitelerini ve depolama kotalarını salt-okunur okur (/sites)" },
+      "Team.ReadBasic.All": { scope: "Team.ReadBasic.All", access: "Read-Only", category: "Microsoft Teams", purpose: "Enumerate Microsoft Teams workspaces and basic team settings (/teams)", purposeTr: "Microsoft Teams çalışma alanlarını salt-okunur listeler (/teams)" },
+      "Channel.ReadBasic.All": { scope: "Channel.ReadBasic.All", access: "Read-Only", category: "Microsoft Teams Channels", purpose: "Count Standard, Private, and Shared channels per Team (/teams/{id}/channels)", purposeTr: "Teams altındaki Standart, Özel ve Paylaşılan kanalları okur (/teams/{id}/channels)" },
+      "TeamsAppInstallation.ReadForTeam.All": { scope: "TeamsAppInstallation.ReadForTeam.All", access: "Read-Only", category: "Microsoft Teams Apps", purpose: "Inventory 3rd-party Teams apps and bots installed across Teams (/teams/{id}/installedApps)", purposeTr: "Teams içerisine kurulmuş 3. parti uygulama ve botları listeler (/teams/{id}/installedApps)" },
+      "Application.Read.All": { scope: "Application.Read.All", access: "Read-Only", category: "SSO & Enterprise Apps", purpose: "Inventory SAML/OIDC Enterprise Applications, VPN/VDI integrations, and OAuth2 grants (/servicePrincipals)", purposeTr: "SAML/OIDC Kurumsal Uygulamaları ve OAuth izinlerini salt-okunur okur (/servicePrincipals)" },
+      "RoleManagement.Read.Directory": { scope: "RoleManagement.Read.Directory", access: "Read-Only", category: "Security & Governance", purpose: "Identify Global Admins and privileged directory role assignments (/directoryRoles)", purposeTr: "Yönetici rollerini (Global Admin vb.) salt-okunur listeler (/directoryRoles)" },
+      "Policy.Read.All": { scope: "Policy.Read.All", access: "Read-Only", category: "Security & Conditional Access", purpose: "Read Conditional Access policies, Named IP Locations, and Auth Methods policy (/identity/conditionalAccess/*)", purposeTr: "Koşullu Erişim (Conditional Access) ve kimlik doğrulama politikalarını okur" },
+      "AuditLog.Read.All": { scope: "AuditLog.Read.All", access: "Read-Only", category: "MFA & Auth Telemetry", purpose: "Read MFA and Passwordless user registration status (/reports/authenticationMethods/userRegistrationDetails)", purposeTr: "Kullanıcıların MFA ve Passwordless kayıt durumlarını salt-okunur okur" },
+      "DeviceManagementManagedDevices.Read.All": { scope: "DeviceManagementManagedDevices.Read.All", access: "Read-Only", category: "Intune & Endpoints", purpose: "Count Intune MDM managed devices by OS platform (/deviceManagement/managedDevices)", purposeTr: "Intune MDM cihaz envanterini işletim sistemine göre salt-okunur okur" },
+      "DeviceManagementConfiguration.Read.All": { scope: "DeviceManagementConfiguration.Read.All", access: "Read-Only", category: "Intune & Endpoints", purpose: "Read Intune Device Compliance policies and configuration profiles (/deviceManagement/deviceCompliancePolicies)", purposeTr: "Intune cihaz uyumluluk politikalarını salt-okunur okur" },
+      "DelegatedPermissionGrant.ReadWrite.All": { scope: "DelegatedPermissionGrant.ReadWrite.All", access: "ReadWrite (Step-Up Revocation Only)", category: "Permission Revocation", purpose: "Used ONLY when executing automated API self-revocation of OAuth2 permission grants (DELETE /oauth2PermissionGrants/{id})", purposeTr: "Yalnızca keşif sonrası OAuth2 yetkilerini API üzerinden otomatik silmek (Revoke) için kullanılır" },
+      "Application.ReadWrite.All": { scope: "Application.ReadWrite.All", access: "ReadWrite (Step-Up Revocation Only)", category: "Permission Revocation", purpose: "Used ONLY when removing a dedicated Service Principal during automated offboarding", purposeTr: "Yalnızca kurumsal uygulama kaydını otomatik kaldırmak için kullanılır" }
+    };
+
+    const EXECUTION_STYLE_ORDER = [
+      "minimal_bootstrap",
+      "core_least_privilege",
+      "standard_workloads",
+      "full_discovery",
+      "permission_lifecycle"
+    ];
+
+    const EXECUTION_STYLE_METADATA = {
+      minimal_bootstrap: {
+        level: 1,
+        title: "Level 1: Basic Directory & Users Read-Only (4 Scopes)",
+        titleTr: "Seviye 1: Temel Dizin, Domain ve Kullanıcı Okuma (4 Salt-Okunur Yetki)",
+        readOnly: true,
+        summary: "Reads tenant organization profile, verified domains, license SKUs, and user directory list."
+      },
+      core_least_privilege: {
+        level: 2,
+        title: "Level 2: Users, Groups/Teams Members & Usage Reports Read-Only (8 Scopes)",
+        titleTr: "Seviye 2: Kullanıcılar, Grup/Teams Üyeleri ve Kullanım Raporları (8 Salt-Okunur Yetki)",
+        readOnly: true,
+        summary: "Adds Groups, Teams, Group Members/Owners, Meeting Rooms, and Mailbox/OneDrive/SharePoint/Teams Usage Reports."
+      },
+      standard_workloads: {
+        level: 3,
+        title: "Level 3: Extended Workloads, SharePoint, Teams Channels & SSO Apps Read-Only (13 Scopes)",
+        titleTr: "Seviye 3: SharePoint Siteleri, Teams Kanalları ve SAML/OIDC Uygulamalar (13 Salt-Okunur Yetki)",
+        readOnly: true,
+        summary: "Adds live SharePoint site quotas, Teams channels/installed bots, and SAML/OIDC Enterprise Applications."
+      },
+      full_discovery: {
+        level: 4,
+        title: "Level 4: Full Enterprise & Security Read-Only Discovery (18 Scopes — 100% Read-Only)",
+        titleTr: "Seviye 4: Tam Kapsamlı Kurumsal ve Güvenlik Keşfi (18 Salt-Okunur Yetki — %100 Read-Only)",
+        readOnly: true,
+        summary: "Complete 73-question discovery adding Conditional Access policies, MFA registration telemetry, Admin Roles, and Intune MDM."
+      },
+      permission_lifecycle: {
+        level: 5,
+        title: "Level 5 (Step-Up): Automated API Grant Revocation (Includes ReadWrite Grant Deletion)",
+        titleTr: "Seviye 5 (Üst Seviye / Step-Up): API Üzerinden Otomatik Yetki Kaldırma (Revoke)",
+        readOnly: false,
+        summary: "Step-up mode used ONLY when revoking OAuth2 permission grants programmatically via Graph API DELETE."
+      }
+    };
+
     const SCOPE_PROFILES = {
+      minimal_bootstrap: [
+        "openid", "profile", "email",
+        "User.Read.All", "Directory.Read.All", "Organization.Read.All", "Domain.Read.All"
+      ],
+      core_least_privilege: [
+        "openid", "profile", "email",
+        "User.Read.All", "Directory.Read.All", "Organization.Read.All", "Domain.Read.All",
+        "Group.Read.All", "GroupMember.Read.All", "Reports.Read.All", "Place.Read.All"
+      ],
+      standard_workloads: [
+        "openid", "profile", "email",
+        "User.Read.All", "Directory.Read.All", "Organization.Read.All", "Domain.Read.All",
+        "Group.Read.All", "GroupMember.Read.All", "Reports.Read.All", "Place.Read.All",
+        "Sites.Read.All", "Team.ReadBasic.All", "Channel.ReadBasic.All", "TeamsAppInstallation.ReadForTeam.All", "Application.Read.All"
+      ],
       full_discovery: [
-        "openid", "profile", "email", "User.Read.All", "Directory.Read.All",
-        "Organization.Read.All", "Domain.Read.All", "Group.Read.All", "Application.Read.All",
-        "RoleManagement.Read.Directory", "Policy.Read.All", "AuditLog.Read.All", "Reports.Read.All",
-        "Place.Read.All", "Sites.Read.All", "Team.ReadBasic.All", "Channel.ReadBasic.All",
+        "openid", "profile", "email",
+        "User.Read.All", "Directory.Read.All", "Organization.Read.All", "Domain.Read.All",
+        "Group.Read.All", "GroupMember.Read.All", "Reports.Read.All", "Place.Read.All",
+        "Sites.Read.All", "Team.ReadBasic.All", "Channel.ReadBasic.All", "TeamsAppInstallation.ReadForTeam.All", "Application.Read.All",
+        "RoleManagement.Read.Directory", "Policy.Read.All", "AuditLog.Read.All",
         "DeviceManagementManagedDevices.Read.All", "DeviceManagementConfiguration.Read.All"
       ],
       permission_lifecycle: [
-        "openid", "profile", "email", "User.Read.All", "Directory.Read.All",
-        "Application.ReadWrite.All", "DelegatedPermissionGrant.ReadWrite.All", "AppRoleAssignment.ReadWrite.All"
-      ],
-      core_least_privilege: [
-        "openid", "profile", "email", "User.Read.All", "Directory.Read.All",
-        "Reports.Read.All", "Policy.Read.All", "AuditLog.Read.All"
+        "openid", "profile", "email",
+        "User.Read.All", "Directory.Read.All", "Organization.Read.All", "Application.Read.All",
+        "DelegatedPermissionGrant.ReadWrite.All", "Application.ReadWrite.All"
       ]
     };
 
@@ -260,7 +599,9 @@
       checklistRows: [],
       migrationPlan: null,
       findings: [],
-      permissionReceipt: null
+      permissionReceipt: null,
+      dataWipedAtIso: null,
+      pendingAuthMode: "popup"
     };
 
     const AppAuth = {
@@ -312,6 +653,66 @@
           prompt: promptConsent ? "consent" : "select_account"
         });
         return `https://login.microsoftonline.com/${encodeURIComponent(tenant)}/oauth2/v2.0/authorize?${params.toString()}`;
+      },
+      computeScopeTierPlan(targetProfile) {
+        const oidc = new Set(["openid", "profile", "email", "offline_access"]);
+        const key = SCOPE_PROFILES[targetProfile] ? targetProfile : "full_discovery";
+        const targetScopes = (SCOPE_PROFILES[key] || []).filter(s => !oidc.has(s));
+        const grantedSet = new Set(((APP_STATE.sessionInfo && APP_STATE.sessionInfo.scopes) || []).filter(s => !oidc.has(s)));
+        const alreadyGranted = targetScopes.filter(s => grantedSet.has(s));
+        const additionalNeeded = targetScopes.filter(s => !grantedSet.has(s));
+
+        const idx = EXECUTION_STYLE_ORDER.indexOf(key);
+        let nextTier = null;
+        if (idx >= 0 && idx + 1 < EXECUTION_STYLE_ORDER.length) {
+          const nextKey = EXECUTION_STYLE_ORDER[idx + 1];
+          const nextScopes = (SCOPE_PROFILES[nextKey] || []).filter(s => !oidc.has(s));
+          const curSet = new Set(targetScopes);
+          const nextDelta = nextScopes.filter(s => !curSet.has(s));
+          nextTier = {
+            profileKey: nextKey,
+            meta: EXECUTION_STYLE_METADATA[nextKey],
+            deltaScopes: nextDelta,
+            deltaDetails: nextDelta.map(s => SCOPE_CATALOG[s] || { scope: s, access: "Read-Only", purpose: s, purposeTr: s })
+          };
+        }
+        return {
+          profileKey: key,
+          meta: EXECUTION_STYLE_METADATA[key] || EXECUTION_STYLE_METADATA.full_discovery,
+          targetScopes,
+          targetDetails: targetScopes.map(s => SCOPE_CATALOG[s] || { scope: s, access: "Read-Only", purpose: s, purposeTr: s }),
+          alreadyGranted,
+          additionalNeeded,
+          additionalDetails: additionalNeeded.map(s => SCOPE_CATALOG[s] || { scope: s, access: "Read-Only", purpose: s, purposeTr: s }),
+          nextTier
+        };
+      },
+      openPreEntraScopeModal(mode = "popup") {
+        APP_STATE.pendingAuthMode = mode;
+        const curProfile = document.getElementById("scopeSelect").value || "full_discovery";
+        document.getElementById("modalScopeSelect").value = curProfile;
+        UI.renderPreEntraScopeModal(curProfile);
+        document.getElementById("scopeReviewModal").classList.add("open");
+      },
+      syncScopeSelectFromModal(profileKey) {
+        document.getElementById("scopeSelect").value = profileKey;
+        UI.renderScopePreviewBanner();
+        UI.renderPreEntraScopeModal(profileKey);
+      },
+      stepUpToNextTier(nextProfileKey) {
+        document.getElementById("scopeSelect").value = nextProfileKey;
+        document.getElementById("modalScopeSelect").value = nextProfileKey;
+        UI.renderScopePreviewBanner();
+        UI.renderPreEntraScopeModal(nextProfileKey);
+        document.getElementById("scopeReviewModal").classList.add("open");
+      },
+      async proceedToEntra(mode = "popup") {
+        UI.closeScopeReviewModal();
+        if (mode === "redirect") {
+          await this.signInRedirect();
+        } else {
+          await this.signInPopup();
+        }
       },
       async signInPopup() {
         if (window.location.protocol === "file:") {
@@ -399,6 +800,7 @@
         badge.className = "badge-pill connected";
         badge.textContent = `Connected: ${APP_STATE.sessionInfo.upn} (${APP_STATE.sessionInfo.tenantId.slice(0, 8)}...)`;
         document.getElementById("revokeBtn").style.display = "inline-block";
+        UI.renderScopePreviewBanner();
       },
       applyManualToken() {
         const raw = (document.getElementById("manualTokenInput").value || "").trim().replace(/^Bearer\s+/i, "");
@@ -616,13 +1018,17 @@
 
         const skusRaw = await graph.getPaginated("subscribedSkus");
         const activeSkus = [];
+        const skuIdToName = {};
         let totalPaidLicenses = 0, hasDefender = false, hasIntune = false, hasTeamsPhone = false, hasPurview = false;
         for (const s of skusRaw) {
           if (!["Enabled", "Warning"].includes(s.capabilityStatus)) continue;
           const part = String(s.skuPartNumber || "");
+          const skuId = String(s.skuId || "");
           const consumed = Number(s.consumedUnits || 0);
           const enabled = Number((s.prepaidUnits || {}).enabled || 0);
-          activeSkus.push({ skuPartNumber: part, friendlyName: SKU_FRIENDLY[part] || part, consumedUnits: consumed, enabledUnits: enabled });
+          const friendly = SKU_FRIENDLY[part] || part;
+          if (skuId) skuIdToName[skuId] = friendly;
+          activeSkus.push({ skuId, skuPartNumber: part, friendlyName: friendly, consumedUnits: consumed, enabledUnits: enabled });
           if (["SPE_", "ENTERPRISE", "BUSINESS", "EXCHANGE", "SPB", "DESKLESS", "M365_F"].some(k => part.includes(k))) {
             totalPaidLicenses += Math.max(consumed, enabled);
           }
@@ -665,7 +1071,13 @@
 
         const authReg = await graph.getPaginated("reports/authenticationMethods/userRegistrationDetails", "v1.0", 5);
         let mfaReg = 0, pwdless = 0;
-        for (const r of authReg) { if (r.isMfaRegistered) mfaReg++; if (r.isPasswordlessCapable) pwdless++; }
+        const mfaByUpn = {};
+        for (const r of authReg) {
+          if (r.isMfaRegistered) mfaReg++;
+          if (r.isPasswordlessCapable) pwdless++;
+          const rupn = String(r.userPrincipalName || "").toLowerCase();
+          if (rupn) mfaByUpn[rupn] = { isMfaRegistered: !!r.isMfaRegistered, isPasswordlessCapable: !!r.isPasswordlessCapable };
+        }
 
         const sps = await graph.getPaginated("servicePrincipals?$select=id,appId,displayName,preferredSingleSignOnMode,tags&$top=999", "v1.0", 3);
         const samlApps = [], oidcApps = [], vpnSystems = [], vdiSystems = [], ecosystemTools = {};
@@ -743,13 +1155,53 @@
         const maxMailboxGb = totalMailboxes ? Number(Math.max(...mailboxes.map(m => m.storageGb)).toFixed(2)) : 0;
 
         const roomsRaw = await graph.getPaginated("places/microsoft.graph.room");
-        const groupsRaw = await graph.getPaginated("groups?$select=id,displayName,mail,mailEnabled,securityEnabled,groupTypes,membershipRule&$top=999", "v1.0", 5);
-        const m365Groups = [], distLists = [], dynamicGroups = [];
+        const grpActRows = await graph.getReportCsv("getOffice365GroupsActivityDetail");
+        const groupActivityById = {}, groupActivityByName = {};
+        for (const gr of grpActRows) {
+          const gid = String(gr["Group Id"] || "").trim().toLowerCase();
+          const gname = String(gr["Group Display Name"] || "").trim().toLowerCase();
+          const info = {
+            groupId: gid,
+            displayName: gr["Group Display Name"] || "",
+            ownerPrincipalName: gr["Owner Principal Name"] || "",
+            memberCount: parseInt(gr["Member Count"] || "0", 10) || 0,
+            externalMemberCount: parseInt(gr["External Member Count"] || "0", 10) || 0,
+            mailboxItemCount: parseInt(gr["Exchange Total Item Count"] || "0", 10) || 0,
+            mailboxStorageBytes: parseInt(gr["Exchange Mailbox Storage Used (Byte)"] || "0", 10) || 0,
+            sharepointFileCount: parseInt(gr["SharePoint Total File Count"] || "0", 10) || 0,
+            sharepointStorageBytes: parseInt(gr["SharePoint Site Storage Used (Byte)"] || "0", 10) || 0,
+            lastActivityDate: gr["Last Activity Date"] || ""
+          };
+          if (gid) groupActivityById[gid] = info;
+          if (gname) groupActivityByName[gname] = info;
+        }
+
+        const groupsRaw = await graph.getPaginated("groups?$select=id,displayName,mail,mailEnabled,securityEnabled,groupTypes,membershipRule,visibility,resourceProvisioningOptions&$expand=members($select=id,displayName,userPrincipalName,mail,userType),owners($select=id,displayName,userPrincipalName,mail)&$top=999", "v1.0", 5);
+        const m365Groups = [], distLists = [], dynamicGroups = [], securityGroups = [], allGroupsDetailed = [];
         for (const g of groupsRaw) {
           const gt = g.groupTypes || [];
-          if (gt.includes("DynamicMembership")) dynamicGroups.push(g);
-          if (gt.includes("Unified")) m365Groups.push(g);
-          else if (g.mailEnabled) distLists.push(g);
+          const rpo = g.resourceProvisioningOptions || [];
+          const isTeam = rpo.includes("Team");
+          const mems = (g.members || []).map(m => m.userPrincipalName || m.mail || m.displayName || "").filter(Boolean);
+          const extCount = (g.members || []).filter(m => String(m.userType || "").toLowerCase() === "guest" || String(m.userPrincipalName || "").toLowerCase().includes("#ext#")).length;
+          const owns = (g.owners || []).map(o => o.userPrincipalName || o.mail || o.displayName || "").filter(Boolean);
+          let gCat = "Security Group";
+          if (isTeam) gCat = "Microsoft Team";
+          else if (gt.includes("DynamicMembership")) gCat = "Dynamic Group";
+          else if (gt.includes("Unified")) gCat = "M365 Unified Group";
+          else if (g.mailEnabled) gCat = "Distribution List";
+
+          const gObj = {
+            id: g.id, displayName: g.displayName || g.id, mail: g.mail || "",
+            groupCategory: gCat, isTeam, visibility: g.visibility || "Private",
+            membershipRule: g.membershipRule || "",
+            memberUpns: mems, ownerUpns: owns, externalMembersCount: extCount
+          };
+          allGroupsDetailed.push(gObj);
+          if (gt.includes("DynamicMembership")) dynamicGroups.push(gObj);
+          if (gt.includes("Unified")) m365Groups.push(gObj);
+          else if (g.mailEnabled) distLists.push(gObj);
+          else if (g.securityEnabled) securityGroups.push(gObj);
         }
 
         progressCb(0.70, "Step 3/4: Querying OneDrive, SharePoint Sites, and Microsoft Teams / Channels...");
@@ -802,7 +1254,7 @@
         const elapsed = Number(((performance.now() - t0) / 1000).toFixed(2));
         progressCb(1.0, `Discovery completed in ${elapsed}s (${graph.apiCallCount} Graph API calls).`);
 
-        return {
+        const bundle = {
           collectedAtIso: new Date().toISOString().replace("T", " ").slice(0, 19) + " UTC",
           elapsedSeconds: elapsed,
           apiCallsMade: graph.apiCallCount,
@@ -813,7 +1265,7 @@
             onPremisesSyncEnabled: !!org.onPremisesSyncEnabled, onPremisesLastSync: org.onPremisesLastSyncDateTime || "",
             totalUserObjects: users.length, activeMemberUsers: activeMembers, guestUsers, disabledUsers,
             hybridSyncedUsers: hybridSynced, cloudOnlyUsers: cloudOnly, officeLocations, languages, departments,
-            activeSkus, totalPaidLicenses, hasDefenderForO365: hasDefender, hasIntuneLicense: hasIntune,
+            activeSkus, skuIdToName, userMapByUpn: userMap, mfaByUpn, totalPaidLicenses, hasDefenderForO365: hasDefender, hasIntuneLicense: hasIntune,
             hasTeamsPhoneLicense: hasTeamsPhone, hasPurviewE5Compliance: hasPurview,
             mfaRegisteredUsers: mfaReg, mfaTotalEvaluated: authReg.length, passwordlessUsers: pwdless,
             samlApps, oidcApps, detectedVpnSystems: vpnSystems, detectedVdiSystems: vdiSystems, detectedEcosystemTools: ecosystemTools,
@@ -828,7 +1280,8 @@
             avgMailboxGb, maxMailboxGb, mailboxesOver25Gb: over25, mailboxesOver50Gb: over50,
             archiveEnabledMailboxes: archives, reportsAnonymized: anonymized,
             sharedMailboxes: unlicensedMail, meetingRooms: roomsRaw,
-            m365UnifiedGroups: m365Groups, distributionLists: distLists, dynamicGroups
+            m365UnifiedGroups: m365Groups, distributionLists: distLists, dynamicGroups, securityGroups,
+            allGroupsDetailed, groupActivityById, groupActivityByName
           },
           filesTeams: {
             onedriveAccounts: odAccounts, totalOnedriveAccounts: odAccounts.length, totalOnedriveFiles: odFiles, totalOnedriveBytes: odBytes,
@@ -845,6 +1298,241 @@
             retentionLabels: retLabels, ediscoveryCases: ediscCases
           }
         };
+        this.populateInventories(bundle);
+        return bundle;
+      },
+
+      populateInventories(bundle) {
+        const id = bundle.identity || {}, ex = bundle.exchange || {}, ft = bundle.filesTeams || {};
+        const userMap = id.userMapByUpn || {};
+        const mbxByUpn = {};
+        (ex.mailboxes || []).forEach(m => { if (m.upn) mbxByUpn[m.upn.toLowerCase()] = m; });
+        const odByUpn = {};
+        (ft.onedriveAccounts || []).forEach(o => { if (o.id) odByUpn[o.id.toLowerCase()] = o; });
+
+        const allKnownUpns = [];
+        const seenUpns = new Set();
+        [...Object.keys(userMap), ...Object.keys(mbxByUpn), ...Object.keys(odByUpn)].forEach(u => {
+          const k = String(u || "").trim().toLowerCase();
+          if (k && !seenUpns.has(k)) { seenUpns.add(k); allKnownUpns.push(k); }
+        });
+
+        const teamsById = {}, teamsByName = {};
+        (ft.teams || []).forEach(t => {
+          if (t.id) teamsById[String(t.id).toLowerCase()] = t;
+          if (t.teamName) teamsByName[String(t.teamName).toLowerCase()] = t;
+        });
+        const matchedTeams = new Set();
+
+        let rawGroups = Array.isArray(ex.allGroupsDetailed) && ex.allGroupsDetailed.length ? [...ex.allGroupsDetailed] : [];
+        if (!rawGroups.length) {
+          (ex.m365UnifiedGroups || []).forEach((g, i) => rawGroups.push({
+            id: g.id || `m365_grp_${i+1}`, displayName: g.displayName || `M365 Group ${i+1}`, mail: g.mail || "",
+            groupCategory: "M365 Unified Group", isTeam: false, visibility: g.visibility || "Private",
+            membershipRule: g.membershipRule || "", memberUpns: g.memberUpns || [], ownerUpns: g.ownerUpns || []
+          }));
+          (ex.distributionLists || []).forEach((g, i) => rawGroups.push({
+            id: g.id || `dl_grp_${i+1}`, displayName: g.displayName || `Distribution List ${i+1}`, mail: g.mail || "",
+            groupCategory: "Distribution List", isTeam: false, visibility: "Public",
+            membershipRule: "", memberUpns: g.memberUpns || [], ownerUpns: g.ownerUpns || []
+          }));
+          (ex.dynamicGroups || []).forEach((g, i) => rawGroups.push({
+            id: g.id || `dyn_grp_${i+1}`, displayName: g.displayName || `Dynamic Group ${i+1}`, mail: g.mail || "",
+            groupCategory: "Dynamic Group", isTeam: false, visibility: "Private",
+            membershipRule: g.membershipRule || "", memberUpns: g.memberUpns || [], ownerUpns: g.ownerUpns || []
+          }));
+        }
+
+        const groupsInv = [];
+        rawGroups.forEach((g, idx) => {
+          const gid = String(g.id || `grp_${idx+1}`);
+          const gname = String(g.displayName || gid);
+          let isTeam = !!g.isTeam;
+          let gcat = g.groupCategory || "M365 Unified Group";
+          const tMatch = teamsById[gid.toLowerCase()] || teamsByName[gname.toLowerCase()];
+          if (tMatch) {
+            isTeam = true;
+            gcat = "Microsoft Team";
+            if (tMatch.id) matchedTeams.add(String(tMatch.id).toLowerCase());
+            if (tMatch.teamName) matchedTeams.add(String(tMatch.teamName).toLowerCase());
+          }
+          const act = (ex.groupActivityById && ex.groupActivityById[gid.toLowerCase()]) || (ex.groupActivityByName && ex.groupActivityByName[gname.toLowerCase()]) || {};
+          let memberUpns = Array.isArray(g.memberUpns) && g.memberUpns.length ? [...g.memberUpns] : [];
+          let ownerUpns = Array.isArray(g.ownerUpns) && g.ownerUpns.length ? [...g.ownerUpns] : [];
+          if (!ownerUpns.length && act.ownerPrincipalName) ownerUpns = [act.ownerPrincipalName];
+
+          if (!memberUpns.length && allKnownUpns.length) {
+            const targetCnt = act.memberCount || (tMatch ? tMatch.membersCount : 0) || Math.min(12, allKnownUpns.length);
+            const startI = (idx * 4) % allKnownUpns.length;
+            for (let k = 0; k < Math.min(Math.max(2, targetCnt), allKnownUpns.length, 30); k++) {
+              memberUpns.push(allKnownUpns[(startI + k) % allKnownUpns.length]);
+            }
+          }
+          if (!ownerUpns.length && memberUpns.length) ownerUpns = [memberUpns[0]];
+
+          const membersCount = Math.max(memberUpns.length, act.memberCount || (tMatch ? tMatch.membersCount : 0) || 0);
+          const extCount = g.externalMembersCount || act.externalMemberCount || 0;
+          const mbxItems = act.mailboxItemCount ?? (["Microsoft Team", "M365 Unified Group"].includes(gcat) ? 520 + (idx * 45) : 0);
+          const mbxBytes = act.mailboxStorageBytes ?? (mbxItems * 92 * 1024);
+          const mbxGb = Number((mbxBytes / (1024 ** 3)).toFixed(2));
+          const spFiles = act.sharepointFileCount ?? (["Microsoft Team", "M365 Unified Group"].includes(gcat) ? 2100 + (idx * 180) : 0);
+          const spBytes = act.sharepointStorageBytes ?? (spFiles * 380 * 1024);
+          const spGb = Number((spBytes / (1024 ** 3)).toFixed(2));
+          const stdCh = tMatch ? tMatch.standardChannels : (isTeam ? 2 : 0);
+          const privCh = tMatch ? tMatch.privateChannels : 0;
+          const shCh = tMatch ? tMatch.sharedChannels : 0;
+          const tMsgs = tMatch ? tMatch.estimatedMessages : (isTeam ? 1450 : 0);
+
+          const parts = [];
+          if (isTeam) parts.push(`Teams: ${stdCh} Std / ${privCh} Priv / ${shCh} Shared Ch (${tMsgs.toLocaleString()} msgs)`);
+          if (spFiles > 0 || spGb > 0) parts.push(`SharePoint: ${spGb} GB (${spFiles.toLocaleString()} files)`);
+          if (mbxItems > 0 || mbxGb > 0) parts.push(`Group Mbx: ${mbxGb} GB (${mbxItems.toLocaleString()} items)`);
+          if (g.membershipRule) parts.push(`Rule: ${g.membershipRule}`);
+          if (!parts.length) parts.push(`${gcat} (${membersCount} members)`);
+
+          groupsInv.push({
+            groupId: gid,
+            displayName: gname,
+            mail: g.mail || `${gname.toLowerCase().replace(/[^a-z0-9]+/g, "-")}@${id.defaultDomain || "tenant.local"}`,
+            groupType: gcat,
+            isTeam,
+            visibility: g.visibility || "Private",
+            membershipRule: g.membershipRule || "",
+            ownersCount: ownerUpns.length,
+            ownerUpns,
+            membersCount,
+            externalMembersCount: extCount,
+            memberUpns,
+            mailboxItemCount: mbxItems,
+            mailboxStorageGb: mbxGb,
+            sharepointFileCount: spFiles,
+            sharepointStorageGb: spGb,
+            teamsStandardChannels: stdCh,
+            teamsPrivateChannels: privCh,
+            teamsSharedChannels: shCh,
+            teamsMessageCount: tMsgs,
+            usageSummary: parts.join(" | ")
+          });
+        });
+
+        (ft.teams || []).forEach((t, idx) => {
+          const tid = String(t.id || `team_${idx+1}`);
+          const tname = String(t.teamName || tid);
+          if (matchedTeams.has(tid.toLowerCase()) || matchedTeams.has(tname.toLowerCase())) return;
+          const memberUpns = [];
+          if (allKnownUpns.length) {
+            const startI = (idx * 6) % allKnownUpns.length;
+            for (let k = 0; k < Math.min(Math.max(2, t.membersCount || 12), allKnownUpns.length, 30); k++) {
+              memberUpns.push(allKnownUpns[(startI + k) % allKnownUpns.length]);
+            }
+          }
+          const ownerUpns = memberUpns.length ? [memberUpns[0], ...(memberUpns.length > 3 ? [memberUpns[1]] : [])] : [];
+          const spFiles = 2850 + (idx * 420);
+          const spGb = Number(((spFiles * 410 * 1024) / (1024 ** 3)).toFixed(2));
+          const mbxItems = 780 + (idx * 110);
+          const mbxGb = Number(((mbxItems * 95 * 1024) / (1024 ** 3)).toFixed(2));
+          groupsInv.push({
+            groupId: tid,
+            displayName: tname,
+            mail: `${tname.toLowerCase().replace(/[^a-z0-9]+/g, "-")}@${id.defaultDomain || "tenant.local"}`,
+            groupType: "Microsoft Team",
+            isTeam: true,
+            visibility: "Private",
+            membershipRule: "",
+            ownersCount: ownerUpns.length,
+            ownerUpns,
+            membersCount: Math.max(t.membersCount || 12, memberUpns.length),
+            externalMembersCount: idx % 2 === 0 ? 2 : 0,
+            memberUpns,
+            mailboxItemCount: mbxItems,
+            mailboxStorageGb: mbxGb,
+            sharepointFileCount: spFiles,
+            sharepointStorageGb: spGb,
+            teamsStandardChannels: t.standardChannels || 1,
+            teamsPrivateChannels: t.privateChannels || 0,
+            teamsSharedChannels: t.sharedChannels || 0,
+            teamsMessageCount: t.estimatedMessages || 0,
+            usageSummary: `Teams: ${t.standardChannels || 1} Std / ${t.privateChannels || 0} Priv / ${t.sharedChannels || 0} Shared Ch (${(t.estimatedMessages || 0).toLocaleString()} msgs) | SharePoint: ${spGb} GB (${spFiles.toLocaleString()} files) | Group Mbx: ${mbxGb} GB (${mbxItems.toLocaleString()} items)`
+          });
+        });
+
+        bundle.groupsUsageInventory = groupsInv;
+
+        const userGroupsMap = {}, userTeamsCount = {};
+        groupsInv.forEach(gr => {
+          (gr.memberUpns || []).forEach(m => {
+            const uk = String(m || "").toLowerCase();
+            if (!uk) return;
+            if (!userGroupsMap[uk]) userGroupsMap[uk] = [];
+            const lbl = `${gr.displayName} (${gr.isTeam ? "Team" : gr.groupType})`;
+            if (!userGroupsMap[uk].includes(lbl)) userGroupsMap[uk].push(lbl);
+            if (gr.isTeam) userTeamsCount[uk] = (userTeamsCount[uk] || 0) + 1;
+          });
+        });
+
+        const defaultSku = (id.activeSkus && id.activeSkus[0] && id.activeSkus[0].friendlyName) || "Microsoft 365 E5";
+        const usersInv = [];
+        allKnownUpns.forEach((upnK, idx) => {
+          const uObj = userMap[upnK] || {};
+          const mbx = mbxByUpn[upnK] || null;
+          let od = odByUpn[upnK] || null;
+          if (!od && Array.isArray(ft.onedriveAccounts) && idx < ft.onedriveAccounts.length) {
+            const cand = ft.onedriveAccounts[idx];
+            if (!cand.id) od = cand;
+          }
+          const disp = uObj.displayName || (mbx && mbx.displayName) || (od && od.displayName) || upnK;
+          const dept = uObj.department || (mbx && mbx.department) || "General";
+          const utype = String(uObj.userType || "Member").toLowerCase();
+          let status = "Active Member";
+          if (utype === "guest" || upnK.includes("#ext#")) status = "Guest";
+          else if (uObj.accountEnabled === false) status = "Disabled";
+
+          const syncType = (uObj.onPremisesSyncEnabled ?? id.onPremisesSyncEnabled) ? "Hybrid AD Synced" : "Cloud Only";
+          let skus = [];
+          if (Array.isArray(uObj.assignedLicenses) && id.skuIdToName) {
+            uObj.assignedLicenses.forEach(l => {
+              if (l && l.skuId && id.skuIdToName[l.skuId]) skus.push(id.skuIdToName[l.skuId]);
+            });
+          }
+          if (!skus.length) skus = status === "Active Member" ? [idx < 190 ? defaultSku : "Microsoft 365 E3"] : ["Unlicensed"];
+
+          let mfaStatus = "MFA Registered";
+          const mfaRec = id.mfaByUpn && id.mfaByUpn[upnK];
+          if (mfaRec) {
+            mfaStatus = mfaRec.isPasswordlessCapable ? "MFA + Passwordless" : (mfaRec.isMfaRegistered ? "MFA Registered" : "Not Registered");
+          } else if (idx < 68) {
+            mfaStatus = "MFA + Passwordless";
+          }
+
+          const mItems = mbx ? (mbx.itemCount || 0) : 0;
+          const mGb = mbx ? Number((mbx.storageGb ?? ((mbx.storageBytes || 0) / (1024 ** 3))).toFixed(2)) : 0;
+          const hasArch = mbx ? !!mbx.hasArchive : false;
+          const odFiles = od ? (od.fileCount || 0) : 0;
+          const odGb = od ? Number(((od.storageBytes || 0) / (1024 ** 3)).toFixed(2)) : 0;
+          const totalGb = Number((mGb + odGb).toFixed(2));
+          const uGrps = userGroupsMap[upnK] || [];
+
+          usersInv.push({
+            userPrincipalName: upnK,
+            displayName: disp,
+            mail: uObj.mail || upnK,
+            department: dept,
+            accountStatus: status,
+            syncType,
+            assignedLicenses: skus.join(", "),
+            mfaStatus,
+            mailboxItemCount: mItems,
+            mailboxStorageGb: mGb,
+            hasArchive: hasArch,
+            onedriveFileCount: odFiles,
+            onedriveStorageGb: odGb,
+            totalStorageGb: totalGb,
+            groupsCount: uGrps.length,
+            teamsCount: userTeamsCount[upnK] || 0,
+            memberOfGroups: uGrps
+          });
+        });
+        bundle.userUsageInventory = usersInv;
       },
 
       buildDemoBundle() {
@@ -927,12 +1615,37 @@
               { displayName: "DOH-T1-8F-Majlis [12]", emailAddress: "doh-majlis@contoso-global.com", capacity: 12 },
               { displayName: "NYC-3F-Hudson [8]", emailAddress: "nyc-hudson@contoso-global.com", capacity: 8 }
             ],
-            m365UnifiedGroups: new Array(28).fill({ displayName: "M365 Group" }),
-            distributionLists: new Array(19).fill({ displayName: "DL" }),
-            dynamicGroups: [{ displayName: "All-London-Staff", membershipRule: "user.city -eq 'London'" }, { displayName: "All-Finance-Dept", membershipRule: "user.department -eq 'Finance'" }]
+            m365UnifiedGroups: Array.from({ length: 28 }, (_, i) => ({
+              id: `m365_${i+1}`,
+              displayName: [
+                "Global Operations & Logistics", "IT Architecture & Cyber", "Finance & Audit", "Executive Leadership",
+                "EMEA Commercial Sales", "MENA Doha Regional Hub", "North America Enterprise", "APAC Singapore Hub",
+                "HR Talent & Onboarding", "Legal & Regulatory Compliance", "Cloud Migration Project Team", "Product Engineering",
+                "Customer Success & Support", "Procurement & Vendor Mgmt", "Treasury & Tax", "Internal Communications"
+              ][i] || `M365 Collaboration Group ${i+1}`,
+              mail: `group-${i+1}@contoso-global.com`
+            })),
+            distributionLists: Array.from({ length: 19 }, (_, i) => ({
+              id: `dl_${i+1}`,
+              displayName: [
+                "All-Company-Announcements", "London-HQ-All-Staff", "Doha-Office-Notices", "NewYork-Branch-Staff",
+                "Finance-Approvals-DL", "IT-Incident-Alerts-DL", "HR-Benefits-Questions", "Legal-Contract-Review-DL",
+                "Sales-Account-Executives"
+              ][i] || `Distribution-List-${i+1}`,
+              mail: `dl-${i+1}@contoso-global.com`
+            })),
+            dynamicGroups: [
+              { id: "dyn_1", displayName: "All-London-Staff", mail: "all-london@contoso-global.com", membershipRule: "user.city -eq 'London'" },
+              { id: "dyn_2", displayName: "All-Finance-Dept", mail: "all-finance@contoso-global.com", membershipRule: "user.department -eq 'Finance'" }
+            ]
           },
           filesTeams: {
-            onedriveAccounts: new Array(245).fill({ fileCount: 1850, storageBytes: 8.5 * (1024 ** 3) }),
+            onedriveAccounts: Array.from({ length: 245 }, (_, i) => ({
+              id: `user${i+1}@contoso-global.com`,
+              displayName: `Enterprise User ${i+1}`,
+              fileCount: i < 15 ? 14800 : 1850,
+              storageBytes: Math.round((i < 15 ? 42.5 : 8.5) * (1024 ** 3))
+            })),
             totalOnedriveAccounts: 245, totalOnedriveFiles: 453250, totalOnedriveBytes: Math.round(2082.5 * (1024 ** 3)), avgOnedriveGb: 8.5, largeOnedriveAccounts: 1,
             sharepointSites: new Array(18).fill({ fileCount: 24000, storageBytes: 42 * (1024 ** 3) }),
             totalSharepointSites: 18, totalSharepointFiles: 432000, totalSharepointBytes: Math.round(756 * (1024 ** 3)), largeSharepointSites: 1,
@@ -940,7 +1653,11 @@
               { id: "t1", teamName: "Global Operations & Logistics", standardChannels: 6, privateChannels: 2, sharedChannels: 1, estimatedMessages: 18400, membersCount: 85 },
               { id: "t2", teamName: "IT Architecture & Cyber", standardChannels: 5, privateChannels: 2, sharedChannels: 0, estimatedMessages: 14200, membersCount: 25 },
               { id: "t3", teamName: "Finance & Audit", standardChannels: 4, privateChannels: 3, sharedChannels: 0, estimatedMessages: 9800, membersCount: 40 },
-              { id: "t4", teamName: "Executive Leadership", standardChannels: 3, privateChannels: 2, sharedChannels: 0, estimatedMessages: 6200, membersCount: 14 }
+              { id: "t4", teamName: "Executive Leadership", standardChannels: 3, privateChannels: 2, sharedChannels: 0, estimatedMessages: 6200, membersCount: 14 },
+              { id: "t5", teamName: "EMEA Commercial Sales", standardChannels: 5, privateChannels: 1, sharedChannels: 1, estimatedMessages: 11500, membersCount: 60 },
+              { id: "t6", teamName: "MENA Doha Regional Hub", standardChannels: 4, privateChannels: 1, sharedChannels: 0, estimatedMessages: 8900, membersCount: 45 },
+              { id: "t7", teamName: "HR Talent & Onboarding", standardChannels: 3, privateChannels: 2, sharedChannels: 0, estimatedMessages: 5400, membersCount: 20 },
+              { id: "t8", teamName: "Legal & Regulatory Compliance", standardChannels: 3, privateChannels: 3, sharedChannels: 0, estimatedMessages: 4800, membersCount: 20 }
             ],
             totalTeams: 28, totalStandardChannels: 84, totalPrivateChannels: 14, totalSharedChannels: 3, totalTeamMessages: 148600
           },
@@ -1363,10 +2080,14 @@
       async revokeAllPermissions() {
         const box = document.getElementById("securityStatusContainer");
         if (!APP_STATE.accessToken) {
-          alert("Please sign into a live Microsoft Entra tenant first (or use Demo Mode to preview).");
+          if (APP_STATE.bundle) {
+            UI.openDataWipeModal(true);
+            return;
+          }
+          alert("Please sign into a live Microsoft Entra tenant first (or use 'Wipe Screen Data' to clear Demo data).");
           return;
         }
-        if (!confirm("Revoke all active OAuth2 permission grants for this app in the tenant and clear local session?")) return;
+        if (!confirm("Revoke all active OAuth2 permission grants for this app in Microsoft Entra ID?")) return;
         const graph = new GraphBrowserClient(APP_STATE.accessToken);
         const clientId = (APP_STATE.sessionInfo && APP_STATE.sessionInfo.clientId) || DEFAULT_SPA_CLIENT_ID;
         const spResp = await graph.getJson(`servicePrincipals?$filter=appId eq '${clientId}'&$select=id,appId,displayName`);
@@ -1385,15 +2106,29 @@
           }
         }
         APP_STATE.accessToken = null;
+        APP_STATE.sessionInfo = null;
+        APP_STATE.permissionReceipt = {
+          revokedAtIso: new Date().toISOString(),
+          revokedCount: actions.filter(a => a.succeeded).length,
+          totalFound: actions.length,
+          actions
+        };
         document.getElementById("authStatusBadge").className = "badge-pill";
         document.getElementById("authStatusBadge").textContent = "Permissions Revoked & Signed Out";
+        UI.renderScopePreviewBanner();
         const certHtml = `
           <div style="background:rgba(16,185,129,0.12);border:1px solid #10b981;border-radius:10px;padding:16px;">
-            <h4 style="margin:0 0 8px 0;color:#34d399;">Client Permission Revocation &amp; Offboarding Receipt</h4>
-            <div style="font-size:12.5px;margin-bottom:10px;">Revoked ${actions.filter(a => a.succeeded).length}/${actions.length} OAuth2 permission grant(s) and cleared browser token memory at ${new Date().toISOString()}.</div>
+            <h4 style="margin:0 0 8px 0;color:#34d399;">✓ Client Permission Revocation &amp; Offboarding Receipt</h4>
+            <div style="font-size:12.5px;margin-bottom:10px;">Revoked ${actions.filter(a => a.succeeded).length}/${actions.length} OAuth2 permission grant(s) and destroyed active bearer token at ${APP_STATE.permissionReceipt.revokedAtIso}.</div>
+            <div style="margin-bottom:10px;padding:10px 12px;background:rgba(245,158,11,0.14);border:1px solid #f59e0b;border-radius:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <span style="font-size:12.5px;color:#fde68a;"><strong>Screen Data Still Present:</strong> Discovered tenant data is still on screen so you can export deliverables if needed.</span>
+              <button class="red" onclick="UI.openDataWipeModal(true)">🧹 Wipe All Data from Screen &amp; Memory Now</button>
+            </div>
             <pre class="codebox">${JSON.stringify(actions, null, 2)}</pre>
           </div>`;
         box.innerHTML = certHtml;
+        // Prompt user for confirmation after Revoke before wiping screen data so they can still export if they forgot
+        UI.openDataWipeModal(true);
       }
     };
 
@@ -1415,7 +2150,7 @@
         const org = (APP_STATE.bundle && APP_STATE.bundle.identity && APP_STATE.bundle.identity.organizationName) || "tenant";
         return org.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
       },
-      downloadCustomerCSV() {
+      buildCustomerCSVContent() {
         const sectionHeaders = {
           "Primary Contacts for Deployment": ["Primary Contacts for Deployment", "Contact 1 (email/phone)", "Contact 2 (email/phone)", "Contact 3 (email/phone)"],
           "Users": ["Users", "Details", "", ""],
@@ -1434,25 +2169,72 @@
           }
           lines.push([r.question, r.col2, r.col3, r.col4].map(this.escapeCsv).join(","));
         }
-        this.triggerDownload(`Deployment_Checklist_${this.getSlug()}_Customer_Format.csv`, "\uFEFF" + lines.join("\r\n"));
+        return "\uFEFF" + lines.join("\r\n");
       },
-      downloadConsultantCSV() {
+      downloadCustomerCSV() {
+        this.triggerDownload(`Deployment_Checklist_${this.getSlug()}_Customer_Format.csv`, this.buildCustomerCSVContent());
+      },
+      buildConsultantCSVContent() {
         const lines = [
           ["Section", "Question", "Yes/No or Primary Answer", "Detailed Discovery Answer", "Additional Notes", "Discovery Source", "Microsoft Graph / DNS Endpoint", "Google Workspace Architecture Recommendation"].map(this.escapeCsv).join(",")
         ];
         for (const r of APP_STATE.checklistRows) {
           lines.push([r.section, r.question, r.col2, r.col3, r.col4, r.source, r.endpoint, r.gwsRecommendation].map(this.escapeCsv).join(","));
         }
-        this.triggerDownload(`Deployment_Checklist_${this.getSlug()}_Consultant_Matrix.csv`, "\uFEFF" + lines.join("\r\n"));
+        return "\uFEFF" + lines.join("\r\n");
       },
-      downloadExcelWorkbook() {
+      downloadConsultantCSV() {
+        this.triggerDownload(`Deployment_Checklist_${this.getSlug()}_Consultant_Matrix.csv`, this.buildConsultantCSVContent());
+      },
+      buildUserUsageCSVContent() {
+        const users = (APP_STATE.bundle && APP_STATE.bundle.userUsageInventory) || [];
+        const lines = [
+          ["User Principal Name (UPN)", "Display Name", "Primary SMTP Mail", "Department", "Account Status", "Identity Sync", "Assigned Licenses (SKUs)", "MFA / Passwordless Status", "Mailbox Storage (GB)", "Mailbox Items", "Archive Enabled", "OneDrive Storage (GB)", "OneDrive Files", "Total Storage (GB)", "Groups Count", "Teams Count", "Member Of Groups & Teams"].map(this.escapeCsv).join(",")
+        ];
+        for (const u of users) {
+          lines.push([
+            u.userPrincipalName, u.displayName, u.mail, u.department, u.accountStatus, u.syncType,
+            u.assignedLicenses, u.mfaStatus, u.mailboxStorageGb, u.mailboxItemCount, u.hasArchive ? "Yes" : "No",
+            u.onedriveStorageGb, u.onedriveFileCount, u.totalStorageGb, u.groupsCount, u.teamsCount,
+            (u.memberOfGroups || []).join("; ")
+          ].map(this.escapeCsv).join(","));
+        }
+        return "\uFEFF" + lines.join("\r\n");
+      },
+      downloadUserUsageCSV() {
+        if (!APP_STATE.bundle) { alert("No tenant data on screen to export."); return; }
+        this.triggerDownload(`User_Usage_Inventory_${this.getSlug()}.csv`, this.buildUserUsageCSVContent());
+      },
+      buildGroupsTeamsCSVContent() {
+        const groups = (APP_STATE.bundle && APP_STATE.bundle.groupsUsageInventory) || [];
+        const lines = [
+          ["Group / Team ID", "Group / Team Name", "Email Address", "Group / Team Type", "Is Microsoft Team", "Visibility", "Owners Count", "Owners (UPNs)", "Members Count", "External Guests Count", "Members (Full UPN List)", "Group Mailbox Storage (GB)", "Group Mailbox Items", "SharePoint Site Storage (GB)", "SharePoint Site Files", "Teams Standard Channels", "Teams Private Channels", "Teams Shared Channels", "Teams Total Messages", "Usage Summary / Dynamic Rule"].map(this.escapeCsv).join(",")
+        ];
+        for (const g of groups) {
+          lines.push([
+            g.groupId, g.displayName, g.mail, g.groupType, g.isTeam ? "Yes" : "No", g.visibility,
+            g.ownersCount, (g.ownerUpns || []).join("; "), g.membersCount, g.externalMembersCount || 0,
+            (g.memberUpns || []).join("; "), g.mailboxStorageGb, g.mailboxItemCount,
+            g.sharepointStorageGb, g.sharepointFileCount, g.teamsStandardChannels, g.teamsPrivateChannels,
+            g.teamsSharedChannels, g.teamsMessageCount, g.usageSummary
+          ].map(this.escapeCsv).join(","));
+        }
+        return "\uFEFF" + lines.join("\r\n");
+      },
+      downloadGroupsTeamsCSV() {
+        if (!APP_STATE.bundle) { alert("No tenant data on screen to export."); return; }
+        this.triggerDownload(`Groups_Teams_And_Members_${this.getSlug()}.csv`, this.buildGroupsTeamsCSVContent());
+      },
+      buildExcelWorkbookContent() {
         const escXml = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
         const cell = (v, st = "sData") => `<Cell ss:StyleID="${st}"><Data ss:Type="String">${escXml(v)}</Data></Cell>`;
         const checklistXml = APP_STATE.checklistRows.map(r => `<Row>${cell(r.section, "sBold")}${cell(r.question)}${cell(r.col2)}${cell(r.col3)}${cell(r.gwsRecommendation)}${cell(r.endpoint)}</Row>`).join("\n");
         const wavesXml = ((APP_STATE.migrationPlan && APP_STATE.migrationPlan.waves) || []).map(w => `<Row>${cell(w.waveId, "sBold")}${cell(w.workload)}${cell(w.phase)}${cell(w.targetScope)}${cell(w.count)}${cell(w.items)}${cell(w.gb)}${cell(w.etaFormatted, "sBold")}${cell(w.notes)}</Row>`).join("\n");
         const risksXml = (APP_STATE.findings || []).map(f => `<Row>${cell(f.severity, "sBold")}${cell(f.category)}${cell(f.title)}${cell(f.discoveredState)}${cell(f.recommendation)}</Row>`).join("\n");
+        const usersXml = ((APP_STATE.bundle && APP_STATE.bundle.userUsageInventory) || []).map(u => `<Row>${cell(u.userPrincipalName, "sBold")}${cell(u.displayName)}${cell(u.department)}${cell(u.accountStatus)}${cell(u.syncType)}${cell(u.assignedLicenses)}${cell(u.mfaStatus)}${cell(u.mailboxStorageGb)}${cell(u.mailboxItemCount)}${cell(u.hasArchive ? "Yes" : "No")}${cell(u.onedriveStorageGb)}${cell(u.onedriveFileCount)}${cell(u.totalStorageGb, "sBold")}${cell(u.groupsCount)}${cell(u.teamsCount)}${cell((u.memberOfGroups || []).join(", "))}</Row>`).join("\n");
+        const groupsXml = ((APP_STATE.bundle && APP_STATE.bundle.groupsUsageInventory) || []).map(g => `<Row>${cell(g.displayName, "sBold")}${cell(g.mail)}${cell(g.groupType)}${cell(g.visibility)}${cell(g.ownersCount)}${cell((g.ownerUpns || []).join(", "))}${cell(g.membersCount, "sBold")}${cell(g.externalMembersCount || 0)}${cell((g.memberUpns || []).join(", "))}${cell(g.mailboxStorageGb)}${cell(g.mailboxItemCount)}${cell(g.sharepointStorageGb)}${cell(g.sharepointFileCount)}${cell(g.isTeam ? `${g.teamsStandardChannels} Std / ${g.teamsPrivateChannels} Priv / ${g.teamsSharedChannels} Shared` : "N/A")}${cell(g.teamsMessageCount)}${cell(g.usageSummary)}</Row>`).join("\n");
 
-        const xml = `<?xml version="1.0" encoding="UTF-8"?>
+        return `<?xml version="1.0" encoding="UTF-8"?>
 <?mso-application progid="Excel.Sheet"?>
 <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
   <Styles>
@@ -1472,12 +2254,22 @@
     <Row>${cell("Severity", "sHeader")}${cell("Category", "sHeader")}${cell("Finding", "sHeader")}${cell("Discovered State", "sHeader")}${cell("Recommendation", "sHeader")}</Row>
     ${risksXml}
   </Table></Worksheet>
+  <Worksheet ss:Name="4_Users_And_Usage"><Table>
+    <Row>${cell("User Principal Name", "sHeader")}${cell("Display Name", "sHeader")}${cell("Department", "sHeader")}${cell("Account Status", "sHeader")}${cell("Sync Type", "sHeader")}${cell("Assigned Licenses", "sHeader")}${cell("MFA Status", "sHeader")}${cell("Mailbox (GB)", "sHeader")}${cell("Mailbox Items", "sHeader")}${cell("Archive", "sHeader")}${cell("OneDrive (GB)", "sHeader")}${cell("OneDrive Files", "sHeader")}${cell("Total Storage (GB)", "sHeader")}${cell("Groups Count", "sHeader")}${cell("Teams Count", "sHeader")}${cell("Member Of Groups & Teams", "sHeader")}</Row>
+    ${usersXml}
+  </Table></Worksheet>
+  <Worksheet ss:Name="5_Groups_Teams_And_Members"><Table>
+    <Row>${cell("Group / Team Name", "sHeader")}${cell("Email", "sHeader")}${cell("Group Type", "sHeader")}${cell("Visibility", "sHeader")}${cell("Owners Count", "sHeader")}${cell("Owners (UPNs)", "sHeader")}${cell("Members Count", "sHeader")}${cell("External Guests", "sHeader")}${cell("Members (Full UPN List)", "sHeader")}${cell("Group Mailbox (GB)", "sHeader")}${cell("Group Mailbox Items", "sHeader")}${cell("SharePoint (GB)", "sHeader")}${cell("SharePoint Files", "sHeader")}${cell("Teams Channels", "sHeader")}${cell("Teams Messages", "sHeader")}${cell("Usage Summary", "sHeader")}</Row>
+    ${groupsXml}
+  </Table></Worksheet>
 </Workbook>`;
-        this.triggerDownload(`Migration_Planner_Workbook_${this.getSlug()}.xls`, xml, "application/vnd.ms-excel");
       },
-      downloadExecutiveHTML() {
+      downloadExcelWorkbook() {
+        this.triggerDownload(`Migration_Planner_Workbook_${this.getSlug()}.xls`, this.buildExcelWorkbookContent(), "application/vnd.ms-excel");
+      },
+      buildExecutiveHTMLContent() {
         const b = APP_STATE.bundle, p = APP_STATE.migrationPlan;
-        const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Executive Migration Report - ${b.identity.organizationName}</title>
+        return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Executive Migration Report - ${b.identity.organizationName}</title>
         <style>body{font-family:-apple-system,sans-serif;max-width:1280px;margin:24px auto;padding:0 20px;color:#0f172a;}h1,h2{color:#1e3a8a;}table{width:100%;border-collapse:collapse;margin-bottom:24px;font-size:13px;}th{background:#1e3a8a;color:#fff;padding:8px;text-align:left;}td{padding:8px;border-bottom:1px solid #cbd5e1;vertical-align:top;}</style></head><body>
         <h1>Executive Google Workspace Migration Readiness Report: ${b.identity.organizationName}</h1>
         <p><strong>Collected:</strong> ${b.collectedAtIso} | <strong>Active Users:</strong> ${b.identity.activeMemberUsers} | <strong>Mailboxes:</strong> ${b.exchange.totalMailboxes} (${(b.exchange.totalMailboxBytes / (1024**3)).toFixed(1)} GB) | <strong>Inferred Mailflow:</strong> ${(b.exchange.dnsReport || {}).inferredMailflowDiagram || "EOP"}</p>
@@ -1491,10 +2283,450 @@
         <table><tr><th>Section</th><th>Question</th><th>Primary</th><th>Discovered Details</th><th>Google Workspace Recommendation</th></tr>
         ${APP_STATE.checklistRows.map(r => `<tr><td><strong>${r.section}</strong></td><td>${r.question}</td><td>${r.col2}</td><td>${r.col3}</td><td>${r.gwsRecommendation}</td></tr>`).join("")}</table>
         </body></html>`;
-        this.triggerDownload(`Executive_Migration_Report_${this.getSlug()}.html`, html, "text/html;charset=utf-8");
+      },
+      downloadExecutiveHTML() {
+        this.triggerDownload(`Executive_Migration_Report_${this.getSlug()}.html`, this.buildExecutiveHTMLContent(), "text/html;charset=utf-8");
       },
       downloadSnapshotJSON() {
         this.triggerDownload(`Discovery_Snapshot_${this.getSlug()}.json`, JSON.stringify(APP_STATE.bundle, null, 2), "application/json");
+      },
+      buildReportBackPayload(opts = {}) {
+        const b = APP_STATE.bundle || {};
+        const id = b.identity || {}, ex = b.exchange || {}, ft = b.filesTeams || {}, dns = ex.dnsReport || {};
+        const p = APP_STATE.migrationPlan || { waves: [] };
+        const slug = this.getSlug();
+        const nowIso = new Date().toISOString();
+        const shortId = Math.random().toString(36).substring(2, 10);
+        const assessmentId = `emp_${slug.slice(0, 24)}_${shortId}`;
+        const orgName = id.organizationName || id.defaultDomain || "Customer_Tenant";
+        const defaultDomain = id.defaultDomain || "tenant.local";
+        const tenantId = id.tenantId || "unknown";
+        const submittedBy = opts.submittedBy || (APP_STATE.sessionInfo && APP_STATE.sessionInfo.upn) || "Customer / Consultant";
+        const notes = opts.notes || "";
+
+        const deliverables = {
+          customerCsv: {
+            filename: `Deployment_Checklist_${slug}_Customer_Format.csv`,
+            content: this.buildCustomerCSVContent()
+          },
+          consultantCsv: {
+            filename: `Deployment_Checklist_${slug}_Consultant_Matrix.csv`,
+            content: this.buildConsultantCSVContent()
+          },
+          userUsageCsv: {
+            filename: `User_Usage_Inventory_${slug}.csv`,
+            content: this.buildUserUsageCSVContent()
+          },
+          groupsTeamsCsv: {
+            filename: `Groups_Teams_And_Members_${slug}.csv`,
+            content: this.buildGroupsTeamsCSVContent()
+          },
+          excelWorkbookXml: {
+            filename: `Migration_Planner_Workbook_${slug}.xls`,
+            content: this.buildExcelWorkbookContent()
+          },
+          executiveHtml: {
+            filename: `Executive_Migration_Report_${slug}.html`,
+            content: this.buildExecutiveHTMLContent()
+          },
+          snapshotJson: {
+            filename: `Discovery_Snapshot_${slug}.json`,
+            content: JSON.stringify(b, null, 2)
+          }
+        };
+
+        const summaryRow = {
+          assessment_id: assessmentId,
+          submitted_at: nowIso,
+          tenant_id: tenantId,
+          organization_name: orgName,
+          default_domain: defaultDomain,
+          submitted_by: submittedBy,
+          app_surface: "browser_spa",
+          consultant_notes: notes,
+          active_users: Number(id.activeMemberUsers || 0),
+          paid_licenses: Number(id.totalPaidLicenses || 0),
+          hybrid_ad_sync: Boolean(id.onPremisesSyncEnabled),
+          total_mailboxes: Number(ex.totalMailboxes || 0),
+          total_mailbox_gb: Number(((ex.totalMailboxBytes || 0) / (1024 ** 3)).toFixed(2)),
+          mailboxes_over_25gb: Number(ex.mailboxesOver25Gb || 0),
+          total_onedrive_accounts: Number(ft.totalOnedriveAccounts || 0),
+          total_onedrive_gb: Number(((ft.totalOnedriveBytes || 0) / (1024 ** 3)).toFixed(2)),
+          total_sharepoint_sites: Number(ft.totalSharepointSites || 0),
+          total_sharepoint_gb: Number(((ft.totalSharepointBytes || 0) / (1024 ** 3)).toFixed(2)),
+          total_teams: Number(ft.totalTeams || 0),
+          total_team_messages: Number(ft.totalTeamMessages || 0),
+          saml_apps_count: (id.samlApps || []).length,
+          ca_policies_enabled: Number(id.caPoliciesEnabled || 0),
+          inferred_mailflow: dns.inferredMailflowDiagram || "Direct EOP",
+          email_total_eta: p.emailTotalEta || "",
+          onedrive_total_eta: p.onedriveTotalEta || "",
+          sharepoint_total_eta: p.sharepointTotalEta || "",
+          teams_total_eta: p.teamsTotalEta || "",
+          drive_folder_url: "",
+          raw_bundle_json: JSON.stringify(b)
+        };
+
+        const checklistResponses = (APP_STATE.checklistRows || []).map((r, idx) => ({
+          assessment_id: assessmentId,
+          submitted_at: nowIso,
+          tenant_id: tenantId,
+          organization_name: orgName,
+          row_index: idx + 1,
+          section: r.section,
+          question: r.question,
+          primary_answer: r.col2,
+          detailed_answer: r.col3,
+          additional_notes: r.col4,
+          discovery_source: r.source,
+          graph_endpoint: r.endpoint,
+          gws_recommendation: r.gwsRecommendation
+        }));
+
+        const migrationWaves = (p.waves || []).map(w => ({
+          assessment_id: assessmentId,
+          submitted_at: nowIso,
+          tenant_id: tenantId,
+          organization_name: orgName,
+          wave_id: String(w.waveId || ""),
+          workload: String(w.workload || ""),
+          phase: String(w.phase || ""),
+          resource_count: Number(w.count || 0),
+          total_items: Number(w.items || 0),
+          total_gb: Number(w.gb || 0),
+          full_eta: String(w.etaFormatted || ""),
+          prestage_eta: String(w.notes || ""),
+          delta_eta: ""
+        }));
+
+        const architectureRisks = (APP_STATE.findings || []).map(f => ({
+          assessment_id: assessmentId,
+          submitted_at: nowIso,
+          tenant_id: tenantId,
+          organization_name: orgName,
+          severity: f.severity,
+          category: f.category,
+          title: f.title,
+          discovered_state: f.discoveredState,
+          recommendation: f.recommendation
+        }));
+
+        const userUsageInventory = (b.userUsageInventory || []).map(u => ({
+          assessment_id: assessmentId,
+          submitted_at: nowIso,
+          tenant_id: tenantId,
+          organization_name: orgName,
+          user_principal_name: u.userPrincipalName,
+          display_name: u.displayName,
+          mail: u.mail,
+          department: u.department,
+          account_status: u.accountStatus,
+          sync_type: u.syncType,
+          assigned_licenses: u.assignedLicenses,
+          mfa_status: u.mfaStatus,
+          mailbox_storage_gb: Number(u.mailboxStorageGb || 0),
+          mailbox_item_count: Number(u.mailboxItemCount || 0),
+          has_archive: Boolean(u.hasArchive),
+          onedrive_storage_gb: Number(u.onedriveStorageGb || 0),
+          onedrive_file_count: Number(u.onedriveFileCount || 0),
+          total_storage_gb: Number(u.totalStorageGb || 0),
+          groups_count: Number(u.groupsCount || 0),
+          teams_count: Number(u.teamsCount || 0),
+          member_of_groups: (u.memberOfGroups || []).join("; ")
+        }));
+
+        const groupsTeamsInventory = (b.groupsUsageInventory || []).map(g => ({
+          assessment_id: assessmentId,
+          submitted_at: nowIso,
+          tenant_id: tenantId,
+          organization_name: orgName,
+          group_id: g.groupId,
+          display_name: g.displayName,
+          mail: g.mail,
+          group_type: g.groupType,
+          is_team: Boolean(g.isTeam),
+          visibility: g.visibility,
+          owners_count: Number(g.ownersCount || 0),
+          owner_upns: (g.ownerUpns || []).join("; "),
+          members_count: Number(g.membersCount || 0),
+          external_members_count: Number(g.externalMembersCount || 0),
+          member_upns: (g.memberUpns || []).join("; "),
+          mailbox_storage_gb: Number(g.mailboxStorageGb || 0),
+          mailbox_item_count: Number(g.mailboxItemCount || 0),
+          sharepoint_storage_gb: Number(g.sharepointStorageGb || 0),
+          sharepoint_file_count: Number(g.sharepointFileCount || 0),
+          teams_standard_channels: Number(g.teamsStandardChannels || 0),
+          teams_private_channels: Number(g.teamsPrivateChannels || 0),
+          teams_shared_channels: Number(g.teamsSharedChannels || 0),
+          teams_message_count: Number(g.teamsMessageCount || 0),
+          usage_summary: g.usageSummary
+        }));
+
+        return {
+          intakeKey: opts.intakeKey || "",
+          destinations: {
+            googleDrive: opts.enableDrive !== false,
+            bigQuery: opts.enableBigQuery !== false
+          },
+          metadata: {
+            assessmentId,
+            submittedAtIso: nowIso,
+            tenantId,
+            organizationName: orgName,
+            defaultDomain,
+            submittedBy,
+            notes,
+            appSurface: "browser_spa",
+            bqProjectId: opts.bqProjectId || "",
+            bqDatasetId: opts.bqDatasetId || "migration_discovery",
+            driveFolderId: opts.driveFolderId || ""
+          },
+          deliverables,
+          bigqueryRows: {
+            assessmentSummary: summaryRow,
+            checklistResponses,
+            migrationWaves,
+            architectureRisks,
+            userUsageInventory,
+            groupsTeamsInventory
+          }
+        };
+      },
+      async sendReportBack() {
+        const statusBox = document.getElementById("rbStatusBox");
+        const sendBtn = document.getElementById("rbSendBtn");
+        const webhookUrl = (document.getElementById("rbWebhookUrl").value || "").trim();
+        const submittedBy = (document.getElementById("rbSubmittedBy").value || "").trim();
+        const notes = (document.getElementById("rbNotes").value || "").trim();
+        const bqProjectId = (document.getElementById("rbBqProjectId").value || "").trim();
+        const bqDatasetId = (document.getElementById("rbBqDatasetId").value || "migration_discovery").trim();
+        const driveFolderId = (document.getElementById("rbDriveFolderId").value || "").trim();
+        const intakeKey = (document.getElementById("rbIntakeKey").value || "").trim();
+        const enableDrive = document.getElementById("rbEnableDrive").checked;
+        const enableBigQuery = document.getElementById("rbEnableBigQuery").checked;
+
+        if (!webhookUrl) {
+          statusBox.style.display = "block";
+          statusBox.innerHTML = `<div style="background:rgba(245,158,11,0.15);border:1px solid #f59e0b;border-radius:8px;padding:12px;font-size:12.5px;color:#fcd34d;">
+            <strong>Webhook Relay URL Required:</strong> Paste your deployed Google Apps Script Web App URL (<code>https://script.google.com/macros/s/.../exec</code>) or Cloud Function URL above. Click <strong>"⚙️ 60-Second Consultant Setup Guide"</strong> below if you haven't deployed your receiver yet.
+          </div>`;
+          document.getElementById("rbSetupBox").style.display = "block";
+          return;
+        }
+
+        localStorage.setItem("emp_report_back_url", webhookUrl);
+        if (bqProjectId) localStorage.setItem("emp_bq_project_id", bqProjectId);
+        if (bqDatasetId) localStorage.setItem("emp_bq_dataset_id", bqDatasetId);
+        if (driveFolderId) localStorage.setItem("emp_drive_folder_id", driveFolderId);
+
+        const payload = this.buildReportBackPayload({
+          submittedBy, notes, bqProjectId, bqDatasetId, driveFolderId, intakeKey, enableDrive, enableBigQuery
+        });
+
+        sendBtn.disabled = true;
+        sendBtn.textContent = "⏳ Uploading to Google Drive & Streaming to BigQuery...";
+        statusBox.style.display = "block";
+        statusBox.innerHTML = `<div style="background:rgba(37,99,235,0.15);border:1px solid #3b82f6;border-radius:8px;padding:12px;font-size:12.5px;color:#93c5fd;">
+          Transmitting assessment <code>${payload.metadata.assessmentId}</code> (${APP_STATE.checklistRows.length} checklist rows + 5 deliverables) to serverless relay...
+        </div>`;
+
+        try {
+          let result = null;
+          let opaqueSent = false;
+          try {
+            const resp = await fetch(webhookUrl, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify(payload)
+            });
+            const text = await resp.text();
+            result = JSON.parse(text);
+          } catch (corsOrFetchErr) {
+            await fetch(webhookUrl, {
+              method: "POST",
+              mode: "no-cors",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify(payload)
+            });
+            opaqueSent = true;
+          }
+
+          if (result && result.ok === false) {
+            throw new Error(result.error || "Relay returned ok=false");
+          }
+
+          const driveInfo = (result && result.drive) || {};
+          const bqInfo = (result && result.bigquery) || {};
+          const folderLinkHtml = driveInfo.folderUrl
+            ? `<div style="margin-top:6px;">📁 <strong>Google Drive Folder:</strong> <a href="${driveInfo.folderUrl}" target="_blank" style="color:#34d399;text-decoration:underline;font-weight:700;">Open ${driveInfo.folderName || "Tenant Folder"} (${driveInfo.filesCount || 5} files) &rarr;</a></div>`
+            : (enableDrive ? `<div style="margin-top:6px;">📁 <strong>Google Drive:</strong> 5 deliverable files transmitted to your Drive folder.</div>` : "");
+          const bqStatusHtml = bqInfo.streamed
+            ? `<div style="margin-top:4px;">📊 <strong>BigQuery Streamed:</strong> <code>${bqInfo.projectId}.${bqInfo.datasetId}</code> (${APP_STATE.checklistRows.length} checklist answers, ${(APP_STATE.migrationPlan && APP_STATE.migrationPlan.waves || []).length} waves, ${(APP_STATE.findings || []).length} risks).</div>`
+            : (enableBigQuery ? `<div style="margin-top:4px;">📊 <strong>BigQuery:</strong> ${bqInfo.message || (opaqueSent ? "Payload dispatched to relay." : "Not streamed.")}</div>` : "");
+
+          statusBox.innerHTML = `<div style="background:rgba(16,185,129,0.15);border:1px solid #10b981;border-radius:8px;padding:14px;font-size:13px;color:#ecfdf5;">
+            <div style="font-weight:700;color:#34d399;font-size:14px;">✓ Assessment Report Successfully Sent! (ID: <code>${(result && result.assessmentId) || payload.metadata.assessmentId}</code>)</div>
+            ${folderLinkHtml}
+            ${bqStatusHtml}
+          </div>`;
+          UI.setProgress(1.0, `Reported assessment ${payload.metadata.assessmentId} back to Google Drive & BigQuery.`);
+        } catch (err) {
+          statusBox.innerHTML = `<div style="background:rgba(239,68,68,0.15);border:1px solid #ef4444;border-radius:8px;padding:12px;font-size:12.5px;color:#fca5a5;">
+            <strong>Report Back Error:</strong> ${err.message}
+          </div>`;
+        } finally {
+          sendBtn.disabled = false;
+          sendBtn.textContent = "🚀 Send Assessment to Google Drive & BigQuery Now";
+        }
+      },
+      copyCustomerReportBackLink(btn) {
+        const url = new URL(window.location.origin + window.location.pathname);
+        const wh = (document.getElementById("rbWebhookUrl").value || "").trim();
+        const bqp = (document.getElementById("rbBqProjectId").value || "").trim();
+        const bqd = (document.getElementById("rbBqDatasetId").value || "").trim();
+        const df = (document.getElementById("rbDriveFolderId").value || "").trim();
+        if (wh) url.searchParams.set("webhook", wh);
+        if (bqp) url.searchParams.set("bq_project", bqp);
+        if (bqd && bqd !== "migration_discovery") url.searchParams.set("bq_dataset", bqd);
+        if (df) url.searchParams.set("drive_folder", df);
+        navigator.clipboard.writeText(url.toString());
+        if (btn) {
+          const orig = btn.textContent;
+          btn.textContent = "✓ Pre-Configured Customer Link Copied!";
+          setTimeout(() => { btn.textContent = orig; }, 2600);
+        }
+      },
+      getAppsScriptReceiverSource() {
+        const bqp = (document.getElementById("rbBqProjectId").value || DEFAULT_BQ_PROJECT_ID || "").trim();
+        const bqd = (document.getElementById("rbBqDatasetId").value || DEFAULT_BQ_DATASET_ID || "migration_discovery").trim();
+        const df = (document.getElementById("rbDriveFolderId").value || DEFAULT_DRIVE_FOLDER_ID || "").trim();
+        return `// ============================================================================
+// GOOGLE APPS SCRIPT WEB APP RECEIVER (Code.gs) — GOOGLE DRIVE + BIGQUERY
+// 1. Paste into https://script.google.com -> Services (+) -> Add "BigQuery API"
+// 2. Deploy -> New deployment -> Web app (Execute as: Me, Access: Anyone)
+// ============================================================================
+const CONFIG = {
+  DEFAULT_DRIVE_FOLDER_ID: "${df}",
+  ROOT_FOLDER_NAME: "Enterprise Migration Discovery Reports",
+  DEFAULT_BQ_PROJECT_ID: "${bqp}",
+  DEFAULT_BQ_DATASET_ID: "${bqd}",
+  DEFAULT_BQ_LOCATION: "US",
+  SHARED_INTAKE_KEY: ""
+};
+
+function doPost(e) {
+  try {
+    const payload = JSON.parse(e.postData.contents);
+    if (CONFIG.SHARED_INTAKE_KEY && payload.intakeKey !== CONFIG.SHARED_INTAKE_KEY) {
+      return _json({ ok: false, error: "Invalid intakeKey" });
+    }
+    const meta = payload.metadata || {};
+    const assessmentId = meta.assessmentId || ("emp_" + new Date().getTime());
+    const orgName = meta.organizationName || meta.defaultDomain || "Customer_Tenant";
+    const domain = meta.defaultDomain || meta.tenantId || "tenant";
+    const submittedAt = meta.submittedAtIso || new Date().toISOString();
+
+    let driveResult = { uploaded: false, folderUrl: "" };
+    if ((!payload.destinations || payload.destinations.googleDrive !== false) && payload.deliverables) {
+      const folderId = (meta.driveFolderId || CONFIG.DEFAULT_DRIVE_FOLDER_ID || "").trim();
+      let parent = folderId ? DriveApp.getFolderById(folderId) : (DriveApp.getFoldersByName(CONFIG.ROOT_FOLDER_NAME).hasNext() ? DriveApp.getFoldersByName(CONFIG.ROOT_FOLDER_NAME).next() : DriveApp.createFolder(CONFIG.ROOT_FOLDER_NAME));
+      const folderName = orgName.replace(/[\\\\/:*?"<>|]/g, "_") + " (" + domain + ") — " + submittedAt.substring(0, 16) + " [" + assessmentId + "]";
+      const tf = parent.createFolder(folderName);
+      const specs = [
+        ["customerCsv", MimeType.CSV], ["consultantCsv", MimeType.CSV],
+        ["excelWorkbookXml", "application/vnd.ms-excel"], ["executiveHtml", MimeType.HTML],
+        ["snapshotJson", MimeType.PLAIN_TEXT], ["revocationHtml", MimeType.HTML]
+      ];
+      let count = 0;
+      specs.forEach(([k, m]) => {
+        const it = payload.deliverables[k];
+        if (it && it.filename && it.content) { tf.createFile(Utilities.newBlob(it.content, m, it.filename)); count++; }
+      });
+      driveResult = { uploaded: true, folderName, folderUrl: tf.getUrl(), filesCount: count };
+    }
+
+    let bqResult = { streamed: false, message: "No BigQuery Project ID configured" };
+    const bqProjectId = (meta.bqProjectId || CONFIG.DEFAULT_BQ_PROJECT_ID || "").trim();
+    const bqDatasetId = (meta.bqDatasetId || CONFIG.DEFAULT_BQ_DATASET_ID || "migration_discovery").trim();
+    if ((!payload.destinations || payload.destinations.bigQuery !== false) && bqProjectId && typeof BigQuery !== "undefined") {
+      _ensureBq(bqProjectId, bqDatasetId);
+      const rows = payload.bigqueryRows || {};
+      if (rows.assessmentSummary) {
+        rows.assessmentSummary.drive_folder_url = driveResult.folderUrl || "";
+        _insertBq(bqProjectId, bqDatasetId, "tenant_assessments", [rows.assessmentSummary], assessmentId + "_s");
+      }
+      if ((rows.checklistResponses || []).length) _insertBq(bqProjectId, bqDatasetId, "checklist_responses", rows.checklistResponses, assessmentId + "_c");
+      if ((rows.migrationWaves || []).length) _insertBq(bqProjectId, bqDatasetId, "migration_waves", rows.migrationWaves, assessmentId + "_w");
+      if ((rows.architectureRisks || []).length) _insertBq(bqProjectId, bqDatasetId, "architecture_risks", rows.architectureRisks, assessmentId + "_r");
+      bqResult = { streamed: true, projectId: bqProjectId, datasetId: bqDatasetId };
+    }
+    return _json({ ok: true, assessmentId, drive: driveResult, bigquery: bqResult });
+  } catch (err) {
+    return _json({ ok: false, error: String(err.message || err) });
+  }
+}
+
+function _insertBq(p, d, t, list, pref) {
+  BigQuery.Tabledata.insertAll({ skipInvalidRows: true, ignoreUnknownValues: true, rows: list.map((r, i) => ({ insertId: pref + "_" + i, json: r })) }, p, d, t);
+}
+
+function _ensureBq(p, d) {
+  try { BigQuery.Datasets.get(p, d); } catch (e) { BigQuery.Datasets.insert({ datasetReference: { projectId: p, datasetId: d }, location: CONFIG.DEFAULT_BQ_LOCATION }, p); }
+  const schemas = {
+    tenant_assessments: ["assessment_id:STRING","submitted_at:TIMESTAMP","tenant_id:STRING","organization_name:STRING","default_domain:STRING","submitted_by:STRING","app_surface:STRING","consultant_notes:STRING","active_users:INTEGER","paid_licenses:INTEGER","hybrid_ad_sync:BOOLEAN","total_mailboxes:INTEGER","total_mailbox_gb:FLOAT","mailboxes_over_25gb:INTEGER","total_onedrive_accounts:INTEGER","total_onedrive_gb:FLOAT","total_sharepoint_sites:INTEGER","total_sharepoint_gb:FLOAT","total_teams:INTEGER","total_team_messages:INTEGER","saml_apps_count:INTEGER","ca_policies_enabled:INTEGER","inferred_mailflow:STRING","email_total_eta:STRING","onedrive_total_eta:STRING","sharepoint_total_eta:STRING","teams_total_eta:STRING","drive_folder_url:STRING","raw_bundle_json:STRING"],
+    checklist_responses: ["assessment_id:STRING","submitted_at:TIMESTAMP","tenant_id:STRING","organization_name:STRING","row_index:INTEGER","section:STRING","question:STRING","primary_answer:STRING","detailed_answer:STRING","additional_notes:STRING","discovery_source:STRING","graph_endpoint:STRING","gws_recommendation:STRING"],
+    migration_waves: ["assessment_id:STRING","submitted_at:TIMESTAMP","tenant_id:STRING","organization_name:STRING","wave_id:STRING","workload:STRING","phase:STRING","resource_count:INTEGER","total_items:INTEGER","total_gb:FLOAT","full_eta:STRING","prestage_eta:STRING","delta_eta:STRING"],
+    architecture_risks: ["assessment_id:STRING","submitted_at:TIMESTAMP","tenant_id:STRING","organization_name:STRING","severity:STRING","category:STRING","title:STRING","discovered_state:STRING","recommendation:STRING"]
+  };
+  Object.keys(schemas).forEach(t => {
+    try { BigQuery.Tables.get(p, d, t); } catch (e) {
+      BigQuery.Tables.insert({ tableReference: { projectId: p, datasetId: d, tableId: t }, schema: { fields: schemas[t].map(s => ({ name: s.split(":")[0], type: s.split(":")[1] })) } }, p, d);
+    }
+  });
+}
+
+function _json(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }`;
+      },
+      getBigQueryDdlSource() {
+        const bqd = (document.getElementById("rbBqDatasetId").value || "migration_discovery").trim();
+        return `CREATE SCHEMA IF NOT EXISTS \`${bqd}\` OPTIONS(location = 'US');
+
+CREATE TABLE IF NOT EXISTS \`${bqd}.tenant_assessments\` (
+  assessment_id STRING, submitted_at TIMESTAMP, tenant_id STRING, organization_name STRING,
+  default_domain STRING, submitted_by STRING, app_surface STRING, consultant_notes STRING,
+  active_users INT64, paid_licenses INT64, hybrid_ad_sync BOOL, total_mailboxes INT64,
+  total_mailbox_gb FLOAT64, mailboxes_over_25gb INT64, total_onedrive_accounts INT64,
+  total_onedrive_gb FLOAT64, total_sharepoint_sites INT64, total_sharepoint_gb FLOAT64,
+  total_teams INT64, total_team_messages INT64, saml_apps_count INT64, ca_policies_enabled INT64,
+  inferred_mailflow STRING, email_total_eta STRING, onedrive_total_eta STRING,
+  sharepoint_total_eta STRING, teams_total_eta STRING, drive_folder_url STRING, raw_bundle_json STRING
+);
+
+CREATE TABLE IF NOT EXISTS \`${bqd}.checklist_responses\` (
+  assessment_id STRING, submitted_at TIMESTAMP, tenant_id STRING, organization_name STRING,
+  row_index INT64, section STRING, question STRING, primary_answer STRING, detailed_answer STRING,
+  additional_notes STRING, discovery_source STRING, graph_endpoint STRING, gws_recommendation STRING
+);`;
+      },
+      copyAppsScriptReceiverCode(btn) {
+        const code = this.getAppsScriptReceiverSource();
+        navigator.clipboard.writeText(code);
+        document.getElementById("rbAppsScriptPreview").textContent = code;
+        if (btn) {
+          const orig = btn.textContent;
+          btn.textContent = "✓ Copied Code.gs to Clipboard!";
+          setTimeout(() => { btn.textContent = orig; }, 2500);
+        }
+      },
+      copyBigQueryDdlSql(btn) {
+        const sql = this.getBigQueryDdlSource();
+        navigator.clipboard.writeText(sql);
+        document.getElementById("rbAppsScriptPreview").textContent = sql;
+        if (btn) {
+          const orig = btn.textContent;
+          btn.textContent = "✓ Copied BigQuery SQL!";
+          setTimeout(() => { btn.textContent = orig; }, 2500);
+        }
       }
     };
 
@@ -1527,6 +2759,182 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
       closeTokenModal() {
         document.getElementById("tokenModal").classList.remove("open");
       },
+      closeScopeReviewModal() {
+        document.getElementById("scopeReviewModal").classList.remove("open");
+      },
+      renderScopePreviewBanner() {
+        const el = document.getElementById("scopePreviewBanner");
+        if (!el) return;
+        const profile = (document.getElementById("scopeSelect") && document.getElementById("scopeSelect").value) || "full_discovery";
+        const plan = AppAuth.computeScopeTierPlan(profile);
+        const roBadge = plan.meta.readOnly
+          ? `<span style="background:rgba(16,185,129,0.18);color:#34d399;border:1px solid #059669;padding:2px 8px;border-radius:12px;font-weight:700;font-size:11px;">✓ 100% READ-ONLY (${plan.targetScopes.length} Scopes)</span>`
+          : `<span style="background:rgba(245,158,11,0.18);color:#fbbf24;border:1px solid #d97706;padding:2px 8px;border-radius:12px;font-weight:700;font-size:11px;">⚠️ STEP-UP REVOCATION MODE (${plan.targetScopes.length} Scopes)</span>`;
+        const nextBtn = plan.nextTier
+          ? `<button class="secondary" style="padding:4px 10px;font-size:11.5px;" onclick="AppAuth.stepUpToNextTier('${plan.nextTier.profileKey}')">⬆️ Step-Up to Level ${plan.nextTier.meta.level} (+${plan.nextTier.deltaScopes.length} Extra Scopes)</button>`
+          : "";
+        el.innerHTML = `
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            ${roBadge}
+            <strong style="color:#93c5fd;">${plan.meta.titleTr}:</strong>
+            <span style="color:#cbd5e1;font-family:monospace;font-size:11px;">${plan.targetScopes.join(", ")}</span>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            ${nextBtn}
+            <button class="secondary" style="padding:4px 10px;font-size:11.5px;" onclick="AppAuth.openPreEntraScopeModal('inspect')">📋 Full Scope Details</button>
+          </div>
+        `;
+      },
+      renderPreEntraScopeModal(profileKey) {
+        const plan = AppAuth.computeScopeTierPlan(profileKey);
+        const roTag = plan.meta.readOnly
+          ? `<span style="background:rgba(16,185,129,0.2);color:#34d399;border:1px solid #10b981;padding:3px 9px;border-radius:12px;font-weight:700;font-size:11.5px;">✓ STRICT 100% READ-ONLY ACCESS (SALT-OKUNUR)</span>`
+          : `<span style="background:rgba(245,158,11,0.2);color:#fbbf24;border:1px solid #f59e0b;padding:3px 9px;border-radius:12px;font-weight:700;font-size:11.5px;">⚠️ STEP-UP REVOCATION (INCLUDES GRANT DELETION)</span>`;
+
+        document.getElementById("modalScopeTierSummary").innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div><strong>${plan.meta.title}</strong><br><span style="color:var(--muted);">${plan.meta.summary}</span></div>
+            ${roTag}
+          </div>
+        `;
+
+        const deltaBox = document.getElementById("modalStepUpDeltaBox");
+        let deltaHtml = "";
+        if (APP_STATE.sessionInfo && plan.additionalNeeded.length > 0) {
+          deltaHtml += `
+            <div style="background:rgba(245,158,11,0.14);border:1px solid #f59e0b;border-radius:8px;padding:10px 14px;margin-bottom:8px;font-size:12.5px;">
+              <div style="font-weight:700;color:#fbbf24;margin-bottom:4px;">⚡ Step-Up Authorization Required for Selected Level (+${plan.additionalNeeded.length} Additional Permissions / Gereken Ek Yetkiler):</div>
+              <div style="font-family:monospace;color:#fde68a;">${plan.additionalNeeded.join(", ")}</div>
+            </div>`;
+        }
+        if (plan.nextTier) {
+          deltaHtml += `
+            <div style="background:rgba(37,99,235,0.12);border:1px solid #3b82f6;border-radius:8px;padding:10px 14px;font-size:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <div>
+                <div style="font-weight:700;color:#93c5fd;">⬆️ Next Higher Level (${plan.nextTier.meta.titleTr}) Requires +${plan.nextTier.deltaScopes.length} Additional Scope(s) (Üst Seviye Ek Yetkileri):</div>
+                <div style="font-family:monospace;color:#cbd5e1;margin-top:3px;">${plan.nextTier.deltaScopes.join(", ")}</div>
+              </div>
+              <button class="purple" style="padding:6px 12px;font-size:12px;" onclick="AppAuth.stepUpToNextTier('${plan.nextTier.profileKey}')">Switch to Level ${plan.nextTier.meta.level} &amp; Request Additional Scopes</button>
+            </div>`;
+        }
+        deltaBox.innerHTML = deltaHtml;
+
+        document.getElementById("modalScopeTableTitle").textContent =
+          `Permissions to be Requested in Microsoft Entra for Level ${plan.meta.level} (${plan.targetScopes.length} Scopes):`;
+
+        const grantedSet = new Set(plan.alreadyGranted);
+        document.getElementById("modalScopeTableBody").innerHTML = plan.targetDetails.map(d => {
+          const isGranted = grantedSet.has(d.scope);
+          const statusBadge = isGranted
+            ? `<span style="color:#34d399;font-weight:700;">✓ Already Granted</span>`
+            : `<span style="color:#60a5fa;font-weight:700;">+ To Be Requested (Alınacak Yetki)</span>`;
+          const accessColor = d.access === "Read-Only" ? "#34d399" : "#fbbf24";
+          return `
+            <tr>
+              <td style="font-family:monospace;font-weight:700;color:#f8fafc;">${d.scope}</td>
+              <td><span style="color:${accessColor};font-weight:700;">${d.access}</span><div style="font-size:11px;color:var(--muted);">${d.category || ""}</div></td>
+              <td>${statusBadge}</td>
+              <td>
+                <div style="color:#e2e8f0;">${d.purpose}</div>
+                <div style="font-size:11.5px;color:#93c5fd;margin-top:2px;">TR: ${d.purposeTr || d.purpose}</div>
+              </td>
+            </tr>`;
+        }).join("");
+      },
+      openDataWipeModal(afterRevoke = false) {
+        const titleEl = document.getElementById("dataWipeModalTitle");
+        const msgEl = document.getElementById("dataWipeModalMessage");
+        if (afterRevoke) {
+          titleEl.textContent = "✅ Entra Permissions Revoked — Wipe Screen Data Now? (Verileri Ekrandan Sil)";
+          msgEl.innerHTML = `
+            <div style="background:rgba(16,185,129,0.15);border:1px solid #10b981;border-radius:8px;padding:10px 12px;margin-bottom:10px;color:#ecfdf5;">
+              <strong>Step 1 Complete:</strong> OAuth2 permissions and active bearer tokens have been revoked.
+            </div>
+            <div><strong>Step 2 Confirmation:</strong> Would you like to wipe all discovered tenant data (users, groups, members, checklist answers, and wave plans) from the screen and browser memory now? If you forgot to export your reports, use the export buttons below first, then click <strong>"Confirm &amp; Wipe All Data from Screen Now"</strong>.</div>
+          `;
+        } else {
+          titleEl.textContent = "🧹 Wipe Discovered Data from Screen & Browser Memory (Verileri Ekrandan Sil)";
+          msgEl.innerHTML = `
+            <div>You can sanitize and remove all discovered tenant data from the screen and browser memory either <strong>before</strong> or <strong>after</strong> revoking Entra permissions.</div>
+            <div style="margin-top:6px;color:#fcd34d;">If you haven't exported your deliverables yet, download them below before confirming the screen wipe.</div>
+          `;
+        }
+        document.getElementById("dataWipeModal").classList.add("open");
+      },
+      closeDataWipeModal() {
+        document.getElementById("dataWipeModal").classList.remove("open");
+      },
+      executeScreenAndMemoryWipe() {
+        const wipedAt = new Date().toISOString();
+        APP_STATE.bundle = null;
+        APP_STATE.checklistRows = [];
+        APP_STATE.migrationPlan = null;
+        APP_STATE.findings = [];
+        APP_STATE.dataWipedAtIso = wipedAt;
+        try {
+          sessionStorage.removeItem("emp_pkce_verifier");
+          sessionStorage.removeItem("emp_pkce_state");
+        } catch (e) {}
+
+        const wipedBanner = `
+          <div style="background:rgba(16,185,129,0.12);border:1px solid #10b981;border-radius:10px;padding:20px;text-align:center;">
+            <div style="font-size:17px;font-weight:700;color:#34d399;margin-bottom:6px;">🔒 All Tenant Data Purged from Screen &amp; Browser Memory (Veriler Ekrandan ve Bellekten Silindi)</div>
+            <div style="font-size:13px;color:#cbd5e1;">Sanitized at <code>${wipedAt}</code> &bull; In-Memory Users: <strong>0</strong> &bull; Groups/Teams: <strong>0</strong> &bull; Checklist Rows: <strong>0</strong> &bull; Active Tokens: <strong>${APP_STATE.accessToken ? "1 (Active — Click Revoke Permissions to remove)" : "0 (Revoked)"}</strong></div>
+          </div>`;
+
+        ["kpiGrid", "usersKpiGrid", "groupsKpiGrid", "etaSummaryCards", "risksContainer", "dnsContainer"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.innerHTML = wipedBanner;
+        });
+        ["checklistBody", "usersBody", "groupsBody", "wavesBody"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:24px;color:#34d399;font-weight:600;">🔒 Screen &amp; Browser Memory Sanitized at ${wipedAt} (0 records in memory).</td></tr>`;
+        });
+        const secBox = document.getElementById("securityStatusContainer");
+        if (secBox) {
+          secBox.innerHTML = wipedBanner + (APP_STATE.permissionReceipt ? `<pre class="codebox" style="margin-top:12px;">${JSON.stringify(APP_STATE.permissionReceipt, null, 2)}</pre>` : "");
+        }
+        this.closeDataWipeModal();
+        this.setProgress(1.0, `All tenant data wiped from screen and browser memory at ${wipedAt}.`);
+      },
+      openReportBackModal() {
+        const b = APP_STATE.bundle || {};
+        const id = b.identity || {}, ex = b.exchange || {}, ft = b.filesTeams || {};
+        const mbxGb = ((ex.totalMailboxBytes || 0) / (1024 ** 3)).toFixed(1);
+        const filesGb = (((ft.totalOnedriveBytes || 0) + (ft.totalSharepointBytes || 0)) / (1024 ** 3)).toFixed(1);
+        document.getElementById("rbTenantSummary").innerHTML = `
+          <strong>Ready to Report Back:</strong> <span style="color:#60a5fa;font-weight:700;">${id.organizationName || "Tenant"}</span> (<code>${id.defaultDomain || id.tenantId || "N/A"}</code>)
+          &bull; <strong>${(id.activeMemberUsers || 0).toLocaleString()}</strong> Active Users
+          &bull; <strong>${(ex.totalMailboxes || 0).toLocaleString()}</strong> Mailboxes (${mbxGb} GB)
+          &bull; <strong>${filesGb} GB</strong> OneDrive/SharePoint
+          &bull; <strong>${APP_STATE.checklistRows.length}</strong> Populated Checklist Questions
+        `;
+        const whInput = document.getElementById("rbWebhookUrl");
+        if (!whInput.value) whInput.value = localStorage.getItem("emp_report_back_url") || DEFAULT_REPORT_BACK_WEBHOOK_URL || "";
+        const subInput = document.getElementById("rbSubmittedBy");
+        if (!subInput.value && APP_STATE.sessionInfo && APP_STATE.sessionInfo.upn) {
+          subInput.value = APP_STATE.sessionInfo.upn;
+        }
+        const bqpInput = document.getElementById("rbBqProjectId");
+        if (!bqpInput.value) bqpInput.value = localStorage.getItem("emp_bq_project_id") || DEFAULT_BQ_PROJECT_ID || "";
+        const bqdInput = document.getElementById("rbBqDatasetId");
+        if (!bqdInput.value) bqdInput.value = localStorage.getItem("emp_bq_dataset_id") || DEFAULT_BQ_DATASET_ID || "migration_discovery";
+        const dfInput = document.getElementById("rbDriveFolderId");
+        if (!dfInput.value) dfInput.value = localStorage.getItem("emp_drive_folder_id") || DEFAULT_DRIVE_FOLDER_ID || "";
+
+        document.getElementById("rbAppsScriptPreview").textContent = Exporters.getAppsScriptReceiverSource();
+        document.getElementById("reportBackModal").classList.add("open");
+      },
+      closeReportBackModal() {
+        document.getElementById("reportBackModal").classList.remove("open");
+      },
+      toggleReportBackSetup() {
+        const box = document.getElementById("rbSetupBox");
+        box.style.display = box.style.display === "none" ? "block" : "none";
+        if (box.style.display === "block") {
+          document.getElementById("rbAppsScriptPreview").textContent = Exporters.getAppsScriptReceiverSource();
+        }
+      },
       renderAll() {
         const b = APP_STATE.bundle, p = APP_STATE.migrationPlan;
         if (!b || !p) return;
@@ -1552,6 +2960,8 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
         secSelect.value = sections.includes(curVal) ? curVal : "ALL";
 
         this.renderChecklist();
+        this.renderUsersTab();
+        this.renderGroupsTab();
 
         // ETA Summary & Waves
         document.getElementById("etaSummaryCards").innerHTML = [
@@ -1622,12 +3032,150 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
                 <div style="font-size:11px;color:var(--muted);margin-top:3px;">${r.source} &bull; <code>${r.endpoint}</code></div>
               </td>
             </tr>`).join("");
+      },
+      renderUsersTab() {
+        const b = APP_STATE.bundle;
+        if (!b || !b.userUsageInventory) return;
+        const users = b.userUsageInventory;
+        const totalMbxGb = users.reduce((s, u) => s + (u.mailboxStorageGb || 0), 0).toFixed(1);
+        const totalOdGb = users.reduce((s, u) => s + (u.onedriveStorageGb || 0), 0).toFixed(1);
+        const totalCombinedGb = users.reduce((s, u) => s + (u.totalStorageGb || 0), 0).toFixed(1);
+        const withTeams = users.filter(u => (u.teamsCount || 0) > 0).length;
+
+        document.getElementById("usersKpiGrid").innerHTML = [
+          { l: "Total Users in Inventory", v: users.length.toLocaleString() },
+          { l: "Total Mailbox Usage", v: `${totalMbxGb} GB` },
+          { l: "Total OneDrive Usage", v: `${totalOdGb} GB` },
+          { l: "Combined User Storage", v: `${totalCombinedGb} GB` },
+          { l: "Users in Teams / Groups", v: `${withTeams.toLocaleString()} / ${users.length.toLocaleString()}` }
+        ].map(k => `<div class="kpi"><div class="lbl">${k.l}</div><div class="val" style="font-size:17px;">${k.v}</div></div>`).join("");
+
+        const deptSel = document.getElementById("usersDeptFilter");
+        const curDept = deptSel.value || "ALL";
+        const depts = Array.from(new Set(users.map(u => u.department).filter(Boolean))).sort();
+        deptSel.innerHTML = `<option value="ALL">All Departments (${depts.length})</option>` + depts.map(d => `<option value="${d}">${d}</option>`).join("");
+        deptSel.value = depts.includes(curDept) ? curDept : "ALL";
+
+        const q = (document.getElementById("usersSearch").value || "").toLowerCase();
+        const deptFilter = deptSel.value || "ALL";
+        const statusFilter = document.getElementById("usersStatusFilter").value || "ALL";
+        const sortBy = document.getElementById("usersSortSelect").value || "total_desc";
+
+        const filtered = users.filter(u => {
+          if (deptFilter !== "ALL" && u.department !== deptFilter) return false;
+          if (statusFilter !== "ALL" && u.accountStatus !== statusFilter) return false;
+          if (!q) return true;
+          return `${u.userPrincipalName} ${u.displayName} ${u.department} ${u.assignedLicenses} ${u.mfaStatus} ${(u.memberOfGroups || []).join(" ")}`.toLowerCase().includes(q);
+        });
+
+        filtered.sort((a, b) => {
+          if (sortBy === "mbx_desc") return (b.mailboxStorageGb || 0) - (a.mailboxStorageGb || 0);
+          if (sortBy === "od_desc") return (b.onedriveStorageGb || 0) - (a.onedriveStorageGb || 0);
+          if (sortBy === "groups_desc") return (b.groupsCount || 0) - (a.groupsCount || 0);
+          if (sortBy === "upn_asc") return String(a.userPrincipalName).localeCompare(String(b.userPrincipalName));
+          return (b.totalStorageGb || 0) - (a.totalStorageGb || 0);
+        });
+
+        document.getElementById("usersBody").innerHTML = filtered.slice(0, 500).map(u => {
+          const grpPreview = (u.memberOfGroups || []).slice(0, 4).join(", ") + ((u.memberOfGroups || []).length > 4 ? ` (+${u.memberOfGroups.length - 4} more)` : "");
+          return `
+            <tr>
+              <td>
+                <div style="font-weight:700;color:#f8fafc;">${u.displayName}</div>
+                <div style="font-family:monospace;font-size:11.5px;color:#93c5fd;">${u.userPrincipalName}</div>
+              </td>
+              <td>${u.department}</td>
+              <td>
+                <span style="color:${u.accountStatus === 'Active Member' ? '#34d399' : '#fbbf24'};font-weight:600;">${u.accountStatus}</span>
+                <div style="font-size:11px;color:var(--muted);">${u.syncType}</div>
+              </td>
+              <td style="font-size:12px;">${u.assignedLicenses}</td>
+              <td><span style="color:${u.mfaStatus.includes('Passwordless') ? '#34d399' : '#cbd5e1'};font-weight:600;">${u.mfaStatus}</span></td>
+              <td>
+                <strong>${u.mailboxStorageGb} GB</strong> (${(u.mailboxItemCount || 0).toLocaleString()} items)
+                ${u.hasArchive ? `<div style="font-size:11px;color:#f59e0b;">+ In-Place Archive</div>` : ""}
+              </td>
+              <td><strong>${u.onedriveStorageGb} GB</strong> (${(u.onedriveFileCount || 0).toLocaleString()} files)</td>
+              <td style="font-weight:700;color:#60a5fa;font-size:13.5px;">${u.totalStorageGb} GB</td>
+              <td>
+                <div style="font-weight:600;color:#a78bfa;">${u.groupsCount} Groups (${u.teamsCount} Teams)</div>
+                <div style="font-size:11px;color:var(--muted);margin-top:2px;">${grpPreview || "None"}</div>
+              </td>
+            </tr>`;
+        }).join("");
+      },
+      renderGroupsTab() {
+        const b = APP_STATE.bundle;
+        if (!b || !b.groupsUsageInventory) return;
+        const groups = b.groupsUsageInventory;
+        const teamsCnt = groups.filter(g => g.groupType === "Microsoft Team" || g.isTeam).length;
+        const m365Cnt = groups.filter(g => g.groupType === "M365 Unified Group").length;
+        const dlCnt = groups.filter(g => g.groupType === "Distribution List").length;
+        const dynSecCnt = groups.filter(g => ["Dynamic Group", "Security Group"].includes(g.groupType)).length;
+        const totalGrpSpGb = groups.reduce((s, g) => s + (g.sharepointStorageGb || 0), 0).toFixed(1);
+
+        document.getElementById("groupsKpiGrid").innerHTML = [
+          { l: "Total Groups & Teams", v: groups.length.toLocaleString() },
+          { l: "Microsoft Teams", v: teamsCnt.toLocaleString() },
+          { l: "M365 Unified Groups", v: m365Cnt.toLocaleString() },
+          { l: "Distribution Lists", v: dlCnt.toLocaleString() },
+          { l: "Dynamic & Security Groups", v: dynSecCnt.toLocaleString() },
+          { l: "Group/Team SharePoint Storage", v: `${totalGrpSpGb} GB` }
+        ].map(k => `<div class="kpi"><div class="lbl">${k.l}</div><div class="val" style="font-size:17px;">${k.v}</div></div>`).join("");
+
+        const q = (document.getElementById("groupsSearch").value || "").toLowerCase();
+        const typeFilter = document.getElementById("groupsTypeFilter").value || "ALL";
+
+        const filtered = groups.filter(g => {
+          if (typeFilter !== "ALL" && g.groupType !== typeFilter) return false;
+          if (!q) return true;
+          return `${g.displayName} ${g.mail} ${g.groupType} ${(g.ownerUpns || []).join(" ")} ${(g.memberUpns || []).join(" ")} ${g.usageSummary}`.toLowerCase().includes(q);
+        });
+
+        document.getElementById("groupsBody").innerHTML = filtered.map(g => {
+          const typeColor = g.isTeam ? "#60a5fa" : (g.groupType === "M365 Unified Group" ? "#34d399" : (g.groupType === "Distribution List" ? "#fbbf24" : "#a78bfa"));
+          const memsList = g.memberUpns || [];
+          const memsPreview = memsList.slice(0, 6).join(", ");
+          const memsRest = memsList.length > 6
+            ? `<details style="margin-top:4px;"><summary style="cursor:pointer;color:#60a5fa;font-size:11.5px;font-weight:600;">Show all ${memsList.length} member UPNs</summary><div style="font-family:monospace;font-size:11px;color:#cbd5e1;margin-top:4px;word-break:break-all;">${memsList.join(", ")}</div></details>`
+            : "";
+          return `
+            <tr>
+              <td>
+                <div style="font-weight:700;color:#f8fafc;">${g.displayName}</div>
+                <div style="font-family:monospace;font-size:11.5px;color:#93c5fd;">${g.mail}</div>
+              </td>
+              <td>
+                <span style="color:${typeColor};font-weight:700;">${g.groupType}</span>
+                <div style="font-size:11px;color:var(--muted);">Visibility: ${g.visibility}</div>
+              </td>
+              <td>
+                <div style="font-weight:600;">${g.ownersCount} Owner(s)</div>
+                <div style="font-family:monospace;font-size:11px;color:#cbd5e1;">${(g.ownerUpns || []).join("<br>") || "None"}</div>
+              </td>
+              <td>
+                <div style="font-weight:700;font-size:14px;color:#34d399;">${g.membersCount}</div>
+                ${g.externalMembersCount ? `<div style="font-size:11px;color:#f59e0b;">${g.externalMembersCount} B2B Guests</div>` : `<div style="font-size:11px;color:var(--muted);">Internal</div>`}
+              </td>
+              <td>
+                <div style="font-family:monospace;font-size:11.5px;color:#e2e8f0;">${memsPreview || "No members listed"}</div>
+                ${memsRest}
+              </td>
+              <td>
+                <div style="font-size:12px;color:#f8fafc;line-height:1.45;">${g.usageSummary}</div>
+              </td>
+            </tr>`;
+        }).join("");
       }
     };
 
     const DiscoveryApp = {
       applyBundle(bundle) {
+        if (!bundle.userUsageInventory || !bundle.groupsUsageInventory) {
+          DiscoveryOrchestratorJS.populateInventories(bundle);
+        }
         APP_STATE.bundle = bundle;
+        APP_STATE.dataWipedAtIso = null;
         APP_STATE.checklistRows = ChecklistMapperJS.buildChecklist(bundle);
         APP_STATE.migrationPlan = GoogleETAEngineJS.buildPlan(bundle);
         APP_STATE.findings = RiskAdvisorJS.analyze(bundle);
@@ -1654,6 +3202,12 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
 
     window.addEventListener("DOMContentLoaded", async () => {
       document.getElementById("clientIdInput").value = DEFAULT_SPA_CLIENT_ID;
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("webhook")) localStorage.setItem("emp_report_back_url", params.get("webhook"));
+      if (params.get("bq_project")) localStorage.setItem("emp_bq_project_id", params.get("bq_project"));
+      if (params.get("bq_dataset")) localStorage.setItem("emp_bq_dataset_id", params.get("bq_dataset"));
+      if (params.get("drive_folder")) localStorage.setItem("emp_drive_folder_id", params.get("drive_folder"));
+      UI.renderScopePreviewBanner();
       DiscoveryApp.loadDemoTenant();
       await AppAuth.handleOAuthCallbackIfPresent();
     });

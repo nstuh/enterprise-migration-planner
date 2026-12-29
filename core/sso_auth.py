@@ -30,7 +30,7 @@ import urllib.parse
 import webbrowser
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Set, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 import requests
 
@@ -42,8 +42,204 @@ DEFAULT_PUBLIC_CLIENT_ID = "14d82eec-204b-4c2f-b7e8-296a70dab67e"
 # Secondary well-known Microsoft Azure CLI Public Client ID (fallback if needed)
 AZURE_CLI_PUBLIC_CLIENT_ID = "04b07795-8ddb-461a-bbee-02f9e1bf7b46"
 
-# Scope Profiles for Delegated Admin Sign-In
+# Detailed Scope Catalog with Read-Only verification & endpoint transparency
+SCOPE_CATALOG: Dict[str, Dict[str, str]] = {
+    "User.Read.All": {
+        "scope": "User.Read.All",
+        "access": "Read-Only",
+        "category": "Identity & Users",
+        "purpose": "Read full user list, departments, licensing assignments, and UPN/SMTP status (/users)",
+        "purpose_tr": "Tüm kullanıcı listesini, departman ve lisans atamalarını salt-okunur okur (/users)",
+    },
+    "Directory.Read.All": {
+        "scope": "Directory.Read.All",
+        "access": "Read-Only",
+        "category": "Identity & Directory",
+        "purpose": "Read subscribed license SKUs, directory roles, and organization directory metadata (/subscribedSkus)",
+        "purpose_tr": "Lisans SKU sayılarını ve dizin nesnelerini salt-okunur okur (/subscribedSkus)",
+    },
+    "Organization.Read.All": {
+        "scope": "Organization.Read.All",
+        "access": "Read-Only",
+        "category": "Tenant & Hybrid Sync",
+        "purpose": "Read tenant profile, verified domains, and On-Premises AD Connect sync status (/organization)",
+        "purpose_tr": "Tenant profilini ve Hybrid AD Connect senkronizasyon durumunu okur (/organization)",
+    },
+    "Domain.Read.All": {
+        "scope": "Domain.Read.All",
+        "access": "Read-Only",
+        "category": "Domains & Federation",
+        "purpose": "Read verified and federated domain configurations for DNS/mailflow inspection (/domains)",
+        "purpose_tr": "Doğrulanmış ve federe domain listesini salt-okunur okur (/domains)",
+    },
+    "Group.Read.All": {
+        "scope": "Group.Read.All",
+        "access": "Read-Only",
+        "category": "Groups & Teams",
+        "purpose": "Enumerate M365 Unified Groups, Microsoft Teams groups, Distribution Lists, Dynamic & Security Groups (/groups)",
+        "purpose_tr": "M365 Gruplarını, Teams gruplarını, Dağıtım Listelerini ve Dinamik/Güvenlik gruplarını okur (/groups)",
+    },
+    "GroupMember.Read.All": {
+        "scope": "GroupMember.Read.All",
+        "access": "Read-Only",
+        "category": "Groups & Teams Members",
+        "purpose": "Read group & Microsoft Teams members and owners lists (/groups/{id}/members, /owners)",
+        "purpose_tr": "Grup ve Teams gruplarının üye (members) ve sahip (owners) listelerini okur (/groups/{id}/members)",
+    },
+    "Reports.Read.All": {
+        "scope": "Reports.Read.All",
+        "access": "Read-Only",
+        "category": "Per-User & Group Usage Reports",
+        "purpose": "Read per-user Mailbox, OneDrive, SharePoint, M365 Group, and Teams usage metrics (/reports/get*)",
+        "purpose_tr": "Kullanıcı ve grup bazlı Mailbox, OneDrive, SharePoint ve Teams kullanım istatistiklerini okur (/reports/get*)",
+    },
+    "Place.Read.All": {
+        "scope": "Place.Read.All",
+        "access": "Read-Only",
+        "category": "Calendar & Rooms",
+        "purpose": "Read Exchange Online Meeting Rooms and equipment resource calendars (/places/microsoft.graph.room)",
+        "purpose_tr": "Toplantı odası ve ekipman takvim kaynaklarını salt-okunur okur (/places/microsoft.graph.room)",
+    },
+    "Sites.Read.All": {
+        "scope": "Sites.Read.All",
+        "access": "Read-Only",
+        "category": "SharePoint & OneDrive",
+        "purpose": "Read SharePoint Online sites and document library storage quotas (/sites)",
+        "purpose_tr": "SharePoint sitelerini ve depolama kotalarını salt-okunur okur (/sites)",
+    },
+    "Team.ReadBasic.All": {
+        "scope": "Team.ReadBasic.All",
+        "access": "Read-Only",
+        "category": "Microsoft Teams",
+        "purpose": "Enumerate Microsoft Teams workspaces and basic team settings (/teams)",
+        "purpose_tr": "Microsoft Teams çalışma alanlarını salt-okunur listeler (/teams)",
+    },
+    "Channel.ReadBasic.All": {
+        "scope": "Channel.ReadBasic.All",
+        "access": "Read-Only",
+        "category": "Microsoft Teams Channels",
+        "purpose": "Count Standard, Private, and Shared channels per Team (/teams/{id}/channels)",
+        "purpose_tr": "Teams altındaki Standart, Özel ve Paylaşılan kanalları okur (/teams/{id}/channels)",
+    },
+    "TeamsAppInstallation.ReadForTeam.All": {
+        "scope": "TeamsAppInstallation.ReadForTeam.All",
+        "access": "Read-Only",
+        "category": "Microsoft Teams Apps",
+        "purpose": "Inventory 3rd-party Teams apps and bots installed across Teams (/teams/{id}/installedApps)",
+        "purpose_tr": "Teams içerisine kurulmuş 3. parti uygulama ve botları listeler (/teams/{id}/installedApps)",
+    },
+    "Application.Read.All": {
+        "scope": "Application.Read.All",
+        "access": "Read-Only",
+        "category": "SSO & Enterprise Apps",
+        "purpose": "Inventory SAML/OIDC Enterprise Applications, VPN/VDI integrations, and OAuth2 grants (/servicePrincipals)",
+        "purpose_tr": "SAML/OIDC Kurumsal Uygulamaları ve OAuth izinlerini salt-okunur okur (/servicePrincipals)",
+    },
+    "RoleManagement.Read.Directory": {
+        "scope": "RoleManagement.Read.Directory",
+        "access": "Read-Only",
+        "category": "Security & Governance",
+        "purpose": "Identify Global Admins and privileged directory role assignments (/directoryRoles)",
+        "purpose_tr": "Yönetici rollerini (Global Admin vb.) salt-okunur listeler (/directoryRoles)",
+    },
+    "Policy.Read.All": {
+        "scope": "Policy.Read.All",
+        "access": "Read-Only",
+        "category": "Security & Conditional Access",
+        "purpose": "Read Conditional Access policies, Named IP Locations, and Auth Methods policy (/identity/conditionalAccess/*)",
+        "purpose_tr": "Koşullu Erişim (Conditional Access) ve kimlik doğrulama politikalarını okur",
+    },
+    "AuditLog.Read.All": {
+        "scope": "AuditLog.Read.All",
+        "access": "Read-Only",
+        "category": "MFA & Auth Telemetry",
+        "purpose": "Read MFA and Passwordless user registration status (/reports/authenticationMethods/userRegistrationDetails)",
+        "purpose_tr": "Kullanıcıların MFA ve Passwordless kayıt durumlarını salt-okunur okur",
+    },
+    "DeviceManagementManagedDevices.Read.All": {
+        "scope": "DeviceManagementManagedDevices.Read.All",
+        "access": "Read-Only",
+        "category": "Intune & Endpoints",
+        "purpose": "Count Intune MDM managed devices by OS platform (/deviceManagement/managedDevices)",
+        "purpose_tr": "Intune MDM cihaz envanterini işletim sistemine göre salt-okunur okur",
+    },
+    "DeviceManagementConfiguration.Read.All": {
+        "scope": "DeviceManagementConfiguration.Read.All",
+        "access": "Read-Only",
+        "category": "Intune & Endpoints",
+        "purpose": "Read Intune Device Compliance policies and configuration profiles (/deviceManagement/deviceCompliancePolicies)",
+        "purpose_tr": "Intune cihaz uyumluluk politikalarını salt-okunur okur",
+    },
+    "DelegatedPermissionGrant.ReadWrite.All": {
+        "scope": "DelegatedPermissionGrant.ReadWrite.All",
+        "access": "ReadWrite (Step-Up Revocation Only)",
+        "category": "Permission Revocation",
+        "purpose": "Used ONLY when executing automated API self-revocation of OAuth2 permission grants (DELETE /oauth2PermissionGrants/{id})",
+        "purpose_tr": "Yalnızca keşif sonrası OAuth2 yetkilerini API üzerinden otomatik silmek (Revoke) için kullanılır",
+    },
+    "Application.ReadWrite.All": {
+        "scope": "Application.ReadWrite.All",
+        "access": "ReadWrite (Step-Up Revocation Only)",
+        "category": "Permission Revocation",
+        "purpose": "Used ONLY when provisioning or removing a dedicated Service Principal during automated offboarding",
+        "purpose_tr": "Yalnızca kurumsal uygulama kaydını otomatik kaldırmak için kullanılır",
+    },
+}
+
+# Ordered Execution Styles (from Level 1 Minimal Read-Only to Level 4 Full Read-Only, plus Level 5 Step-Up Revocation)
+EXECUTION_STYLE_ORDER: List[str] = [
+    "minimal_bootstrap",
+    "core_least_privilege",
+    "standard_workloads",
+    "full_discovery",
+    "permission_lifecycle",
+]
+
+# Scope Profiles for Delegated Admin Sign-In — Discovery profiles are 100% Read-Only (.Read.)
 SCOPE_PROFILES: Dict[str, List[str]] = {
+    "minimal_bootstrap": [
+        "openid",
+        "profile",
+        "email",
+        "offline_access",
+        "User.Read.All",
+        "Directory.Read.All",
+        "Organization.Read.All",
+        "Domain.Read.All",
+    ],
+    "core_least_privilege": [
+        "openid",
+        "profile",
+        "email",
+        "offline_access",
+        "User.Read.All",
+        "Directory.Read.All",
+        "Organization.Read.All",
+        "Domain.Read.All",
+        "Group.Read.All",
+        "GroupMember.Read.All",
+        "Reports.Read.All",
+        "Place.Read.All",
+    ],
+    "standard_workloads": [
+        "openid",
+        "profile",
+        "email",
+        "offline_access",
+        "User.Read.All",
+        "Directory.Read.All",
+        "Organization.Read.All",
+        "Domain.Read.All",
+        "Group.Read.All",
+        "GroupMember.Read.All",
+        "Reports.Read.All",
+        "Place.Read.All",
+        "Sites.Read.All",
+        "Team.ReadBasic.All",
+        "Channel.ReadBasic.All",
+        "TeamsAppInstallation.ReadForTeam.All",
+        "Application.Read.All",
+    ],
     "full_discovery": [
         "openid",
         "profile",
@@ -54,50 +250,146 @@ SCOPE_PROFILES: Dict[str, List[str]] = {
         "Organization.Read.All",
         "Domain.Read.All",
         "Group.Read.All",
-        "Application.Read.All",
-        "RoleManagement.Read.Directory",
-        "Policy.Read.All",
-        "AuditLog.Read.All",
+        "GroupMember.Read.All",
         "Reports.Read.All",
         "Place.Read.All",
         "Sites.Read.All",
         "Team.ReadBasic.All",
         "Channel.ReadBasic.All",
-        "DeviceManagementManagedDevices.Read.All",
-        "DeviceManagementConfiguration.Read.All",
-        "DelegatedPermissionGrant.ReadWrite.All",
-    ],
-    "core_least_privilege": [
-        "openid",
-        "profile",
-        "email",
-        "offline_access",
-        "User.Read.All",
-        "Directory.Read.All",
-        "Reports.Read.All",
+        "TeamsAppInstallation.ReadForTeam.All",
+        "Application.Read.All",
+        "RoleManagement.Read.Directory",
         "Policy.Read.All",
         "AuditLog.Read.All",
+        "DeviceManagementManagedDevices.Read.All",
+        "DeviceManagementConfiguration.Read.All",
     ],
     "permission_lifecycle": [
         "openid",
         "profile",
         "email",
         "offline_access",
-        "User.Read",
+        "User.Read.All",
         "Directory.Read.All",
         "Organization.Read.All",
-        "Application.ReadWrite.All",
+        "Application.Read.All",
         "DelegatedPermissionGrant.ReadWrite.All",
-    ],
-    "minimal_bootstrap": [
-        "openid",
-        "profile",
-        "email",
-        "offline_access",
-        "User.Read",
-        "Directory.Read.All",
+        "Application.ReadWrite.All",
     ],
 }
+
+EXECUTION_STYLE_METADATA: Dict[str, Dict[str, Any]] = {
+    "minimal_bootstrap": {
+        "level": 1,
+        "title": "Level 1: Basic Directory & Users Read-Only (4 Scopes)",
+        "title_tr": "Seviye 1: Temel Dizin, Domain ve Kullanıcı Okuma (4 Salt-Okunur Yetki)",
+        "read_only": True,
+        "summary": "Reads tenant organization profile, verified domains, license SKUs, and user directory list.",
+    },
+    "core_least_privilege": {
+        "level": 2,
+        "title": "Level 2: Users, Groups/Teams Members & Usage Reports Read-Only (8 Scopes)",
+        "title_tr": "Seviye 2: Kullanıcılar, Grup/Teams Üyeleri ve Kullanım Raporları (8 Salt-Okunur Yetki)",
+        "read_only": True,
+        "summary": "Adds Groups, Teams, Group Members/Owners, Meeting Rooms, and Mailbox/OneDrive/SharePoint/Teams Usage Reports.",
+    },
+    "standard_workloads": {
+        "level": 3,
+        "title": "Level 3: Extended Workloads, SharePoint, Teams Channels & SSO Apps Read-Only (13 Scopes)",
+        "title_tr": "Seviye 3: SharePoint Siteleri, Teams Kanalları ve SAML/OIDC Uygulamalar (13 Salt-Okunur Yetki)",
+        "read_only": True,
+        "summary": "Adds live SharePoint site quotas, Teams channels/installed bots, and SAML/OIDC Enterprise Applications.",
+    },
+    "full_discovery": {
+        "level": 4,
+        "title": "Level 4: Full Enterprise & Security Read-Only Discovery (18 Scopes — 100% Read-Only)",
+        "title_tr": "Seviye 4: Tam Kapsamlı Kurumsal ve Güvenlik Keşfi (18 Salt-Okunur Yetki — %100 Read-Only)",
+        "read_only": True,
+        "summary": "Complete 73-question discovery adding Conditional Access policies, MFA registration telemetry, Admin Roles, and Intune MDM.",
+    },
+    "permission_lifecycle": {
+        "level": 5,
+        "title": "Level 5 (Step-Up): Automated API Grant Revocation (Includes ReadWrite Grant Deletion)",
+        "title_tr": "Seviye 5 (Üst Seviye / Step-Up): API Üzerinden Otomatik Yetki Kaldırma (Revoke)",
+        "read_only": False,
+        "summary": "Step-up mode used ONLY when revoking OAuth2 permission grants programmatically via Graph API DELETE.",
+    },
+}
+
+
+def compute_scope_tier_plan(
+    target_profile: str,
+    current_scopes_or_profile: Optional[Any] = None,
+) -> Dict[str, Any]:
+    """Compute exact permissions for the selected execution style and delta scopes needed to step up."""
+    oidc_base = {"openid", "profile", "email", "offline_access"}
+    profile_key = target_profile if target_profile in SCOPE_PROFILES else "full_discovery"
+    target_raw = SCOPE_PROFILES[profile_key]
+    target_graph_scopes = [s for s in target_raw if s not in oidc_base]
+
+    if isinstance(current_scopes_or_profile, str) and current_scopes_or_profile in SCOPE_PROFILES:
+        current_set = {s for s in SCOPE_PROFILES[current_scopes_or_profile] if s not in oidc_base}
+    elif isinstance(current_scopes_or_profile, (list, set, tuple)):
+        current_set = {str(s) for s in current_scopes_or_profile if str(s) not in oidc_base}
+    else:
+        current_set = set()
+
+    already_granted = [s for s in target_graph_scopes if s in current_set]
+    delta_scopes = [s for s in target_graph_scopes if s not in current_set]
+
+    # Determine next higher tier & its additional delta scopes
+    next_profile_key: Optional[str] = None
+    next_tier_delta: List[str] = []
+    if profile_key in EXECUTION_STYLE_ORDER:
+        idx = EXECUTION_STYLE_ORDER.index(profile_key)
+        if idx + 1 < len(EXECUTION_STYLE_ORDER):
+            next_profile_key = EXECUTION_STYLE_ORDER[idx + 1]
+            next_scopes = [s for s in SCOPE_PROFILES[next_profile_key] if s not in oidc_base]
+            next_tier_delta = [s for s in next_scopes if s not in set(target_graph_scopes)]
+
+    meta = EXECUTION_STYLE_METADATA.get(profile_key, EXECUTION_STYLE_METADATA["full_discovery"])
+    next_meta = EXECUTION_STYLE_METADATA.get(next_profile_key, {}) if next_profile_key else {}
+
+    return {
+        "profileKey": profile_key,
+        "level": meta["level"],
+        "title": meta["title"],
+        "titleTr": meta["title_tr"],
+        "isStrictlyReadOnly": meta["read_only"],
+        "summary": meta["summary"],
+        "requiredScopes": target_graph_scopes,
+        "requiredScopeDetails": [
+            SCOPE_CATALOG.get(
+                s,
+                {"scope": s, "access": "Read-Only" if ".Read" in s and "Write" not in s else "ReadWrite", "category": "Graph API", "purpose": s, "purpose_tr": s},
+            )
+            for s in target_graph_scopes
+        ],
+        "alreadyGrantedScopes": already_granted,
+        "additionalScopesNeeded": delta_scopes,
+        "additionalScopeDetails": [
+            SCOPE_CATALOG.get(
+                s,
+                {"scope": s, "access": "Read-Only" if ".Read" in s and "Write" not in s else "ReadWrite", "category": "Graph API", "purpose": s, "purpose_tr": s},
+            )
+            for s in delta_scopes
+        ],
+        "nextHigherTier": {
+            "profileKey": next_profile_key,
+            "title": next_meta.get("title", ""),
+            "titleTr": next_meta.get("title_tr", ""),
+            "additionalScopesRequired": next_tier_delta,
+            "additionalScopeDetails": [
+                SCOPE_CATALOG.get(
+                    s,
+                    {"scope": s, "access": "Read-Only" if ".Read" in s and "Write" not in s else "ReadWrite", "category": "Graph API", "purpose": s, "purpose_tr": s},
+                )
+                for s in next_tier_delta
+            ],
+        }
+        if next_profile_key
+        else None,
+    }
 
 SESSION_CACHE_PATH = Path.home() / ".enterprise_migration_planner_session.json"
 

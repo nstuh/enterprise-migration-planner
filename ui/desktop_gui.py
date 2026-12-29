@@ -24,7 +24,13 @@ from core.sso_auth import (
     AuthSessionInfo,
     EntraAuthManager,
 )
-from exporters.report_exporter import ReportExporter
+from exporters.report_exporter import (
+    DEFAULT_BQ_DATASET_ID,
+    DEFAULT_BQ_PROJECT_ID,
+    DEFAULT_DRIVE_FOLDER_ID,
+    DEFAULT_REPORT_BACK_WEBHOOK_URL,
+    ReportExporter,
+)
 from planner.checklist_mapper import ChecklistMapper, ChecklistRow
 from planner.eta_engine import (
     MigrationETAEngine,
@@ -344,10 +350,22 @@ class EnterpriseMigrationPlannerGUI(ctk.CTk):
             hover_color="#4338ca",
             font=ctk.CTkFont(size=13, weight="bold"),
             height=38,
-            width=230,
+            width=215,
             command=self._on_click_export_all,
         )
         self.export_btn.pack(side="left", padx=4)
+
+        self.report_back_btn = ctk.CTkButton(
+            export_box,
+            text="📤 Report Back (Drive + BigQuery)",
+            fg_color="#0284c7",
+            hover_color="#0369a1",
+            font=ctk.CTkFont(size=13, weight="bold"),
+            height=38,
+            width=235,
+            command=self._on_click_report_back,
+        )
+        self.report_back_btn.pack(side="left", padx=4)
 
         self.revoke_top_btn = ctk.CTkButton(
             export_box,
@@ -1180,6 +1198,209 @@ class EnterpriseMigrationPlannerGUI(ctk.CTk):
             f"3. {xls_path.name} (Multi-Tab Excel Workbook)\n"
             f"4. {html_path.name} (Executive HTML Report — opened in browser)",
         )
+
+    def _on_click_report_back(self) -> None:
+        """Open the Serverless Google Drive + BigQuery Report Back dialog."""
+        dlg = ctk.CTkToplevel(self)
+        dlg.title("📤 Report Back Assessment to Google Drive & BigQuery")
+        dlg.geometry("780x580")
+        dlg.grab_set()
+        dlg.grid_columnconfigure(1, weight=1)
+
+        ctk.CTkLabel(
+            dlg,
+            text="📤 Send Assessment to Google Drive & BigQuery (Serverless Relay)",
+            font=ctk.CTkFont(size=16, weight="bold"),
+        ).grid(row=0, column=0, columnspan=2, padx=16, pady=(14, 4), sticky="w")
+
+        ctk.CTkLabel(
+            dlg,
+            text="Uploads all 5 deliverables (Customer CSV, Matrix CSV, .xls, Executive HTML, JSON) to your Google Drive folder and streams 73+ checklist answers & sizing telemetry to BigQuery.",
+            text_color="#94a3b8",
+            wraplength=740,
+            justify="left",
+        ).grid(row=1, column=0, columnspan=2, padx=16, pady=(0, 10), sticky="w")
+
+        drive_var = ctk.BooleanVar(value=True)
+        bq_var = ctk.BooleanVar(value=True)
+        chk_frame = ctk.CTkFrame(dlg, fg_color="transparent")
+        chk_frame.grid(row=2, column=0, columnspan=2, padx=16, pady=4, sticky="ew")
+        ctk.CTkCheckBox(
+            chk_frame,
+            text="📁 Upload 5 Deliverables to Google Drive",
+            variable=drive_var,
+        ).pack(side="left", padx=(0, 20))
+        ctk.CTkCheckBox(
+            chk_frame,
+            text="📊 Stream Structured Telemetry & 73 Checklist Rows to BigQuery",
+            variable=bq_var,
+        ).pack(side="left")
+
+        ctk.CTkLabel(dlg, text="Relay Webhook URL:").grid(
+            row=3, column=0, padx=16, pady=6, sticky="w"
+        )
+        wh_entry = ctk.CTkEntry(
+            dlg,
+            placeholder_text="https://script.google.com/macros/s/AKfycb.../exec",
+        )
+        wh_entry.grid(row=3, column=1, padx=16, pady=6, sticky="ew")
+        if DEFAULT_REPORT_BACK_WEBHOOK_URL:
+            wh_entry.insert(0, DEFAULT_REPORT_BACK_WEBHOOK_URL)
+
+        ctk.CTkLabel(dlg, text="Submitted By (Email):").grid(
+            row=4, column=0, padx=16, pady=6, sticky="w"
+        )
+        sub_entry = ctk.CTkEntry(dlg, placeholder_text="admin@customer.com")
+        sub_entry.grid(row=4, column=1, padx=16, pady=6, sticky="ew")
+        if self.auth_manager.session_info:
+            sub_entry.insert(0, self.auth_manager.session_info.user_principal_name)
+
+        ctk.CTkLabel(dlg, text="Assessment Notes:").grid(
+            row=5, column=0, padx=16, pady=6, sticky="w"
+        )
+        notes_entry = ctk.CTkEntry(
+            dlg, placeholder_text="Optional notes for consultant team"
+        )
+        notes_entry.grid(row=5, column=1, padx=16, pady=6, sticky="ew")
+
+        ctk.CTkLabel(dlg, text="BigQuery Project ID:").grid(
+            row=6, column=0, padx=16, pady=6, sticky="w"
+        )
+        bqp_entry = ctk.CTkEntry(
+            dlg, placeholder_text="Optional GCP Project ID override"
+        )
+        bqp_entry.grid(row=6, column=1, padx=16, pady=6, sticky="ew")
+        if DEFAULT_BQ_PROJECT_ID:
+            bqp_entry.insert(0, DEFAULT_BQ_PROJECT_ID)
+
+        ctk.CTkLabel(dlg, text="BQ Dataset / Drive Folder:").grid(
+            row=7, column=0, padx=16, pady=6, sticky="w"
+        )
+        ds_frame = ctk.CTkFrame(dlg, fg_color="transparent")
+        ds_frame.grid(row=7, column=1, padx=16, pady=6, sticky="ew")
+        ds_frame.grid_columnconfigure(0, weight=1)
+        ds_frame.grid_columnconfigure(1, weight=1)
+        bqd_entry = ctk.CTkEntry(ds_frame, placeholder_text="migration_discovery")
+        bqd_entry.grid(row=0, column=0, padx=(0, 6), sticky="ew")
+        bqd_entry.insert(0, DEFAULT_BQ_DATASET_ID or "migration_discovery")
+        df_entry = ctk.CTkEntry(
+            ds_frame, placeholder_text="Optional Google Drive Folder ID"
+        )
+        df_entry.grid(row=0, column=1, padx=(6, 0), sticky="ew")
+        if DEFAULT_DRIVE_FOLDER_ID:
+            df_entry.insert(0, DEFAULT_DRIVE_FOLDER_ID)
+
+        status_box = ctk.CTkTextbox(
+            dlg, height=160, font=ctk.CTkFont(family="Menlo", size=12)
+        )
+        status_box.grid(
+            row=9, column=0, columnspan=2, padx=16, pady=(8, 14), sticky="nsew"
+        )
+        dlg.grid_rowconfigure(9, weight=1)
+        status_box.insert("1.0", ReportExporter.build_report_back_setup_guide())
+
+        btn_row = ctk.CTkFrame(dlg, fg_color="transparent")
+        btn_row.grid(row=8, column=0, columnspan=2, padx=16, pady=6, sticky="ew")
+
+        def _copy_gs() -> None:
+            code = ReportExporter.get_google_apps_script_receiver_code()
+            self.clipboard_clear()
+            self.clipboard_append(code)
+            status_box.delete("1.0", "end")
+            status_box.insert("1.0", code)
+            copy_gs_btn.configure(text="✓ Copied Code.gs to Clipboard!")
+
+        def _send_now() -> None:
+            wh = wh_entry.get().strip()
+            if not wh:
+                messagebox.showwarning(
+                    "Webhook Relay URL Required",
+                    "Paste your deployed Google Apps Script Web App URL (https://script.google.com/macros/s/.../exec) or Cloud Function URL.",
+                    parent=dlg,
+                )
+                return
+            send_btn.configure(
+                state="disabled", text="⏳ Sending to Google Drive & BigQuery..."
+            )
+
+            def _worker() -> None:
+                try:
+                    bundle = self.bundle or TenantDiscoveryBundle()
+                    plan = (
+                        self.migration_plan
+                        or MigrationETAEngine().build_migration_plan(bundle)
+                    )
+                    findings = self.findings or RiskAdvisor().analyze(bundle)
+                    payload = ReportExporter.build_report_back_payload(
+                        bundle=bundle,
+                        checklist_rows=self.checklist_rows,
+                        plan=plan,
+                        findings=findings,
+                        submitted_by=sub_entry.get().strip(),
+                        notes=notes_entry.get().strip(),
+                        app_surface="python_desktop_gui",
+                        bq_project_id=bqp_entry.get().strip(),
+                        bq_dataset_id=bqd_entry.get().strip() or "migration_discovery",
+                        drive_folder_id=df_entry.get().strip(),
+                        enable_drive=bool(drive_var.get()),
+                        enable_bigquery=bool(bq_var.get()),
+                    )
+                    res = ReportExporter.send_report_back_webhook(wh, payload)
+                    drive_info = res.get("drive", {}) if isinstance(res, dict) else {}
+                    bq_info = res.get("bigquery", {}) if isinstance(res, dict) else {}
+                    msg = (
+                        f"✓ ASSESSMENT REPORT SENT SUCCESSFULLY!\n"
+                        f"Assessment ID       : {res.get('assessmentId') or payload['metadata']['assessmentId']}\n"
+                        f"Google Drive Folder : {drive_info.get('folderUrl') or 'Uploaded'}\n"
+                        f"BigQuery Status     : {bq_info.get('message') or ('Streamed' if bq_info.get('streamed') else 'Completed')}\n"
+                    )
+
+                    def _ok() -> None:
+                        status_box.delete("1.0", "end")
+                        status_box.insert("1.0", msg)
+                        if drive_info.get("folderUrl"):
+                            webbrowser.open(drive_info["folderUrl"])
+                        messagebox.showinfo("Report Back Complete", msg, parent=dlg)
+
+                    self.after(0, _ok)
+                except Exception as exc:
+                    self.after(
+                        0,
+                        lambda e=exc: messagebox.showerror(
+                            "Report Back Error", str(e), parent=dlg
+                        ),
+                    )
+                finally:
+                    self.after(
+                        0,
+                        lambda: send_btn.configure(
+                            state="normal",
+                            text="🚀 Send Assessment to Google Drive & BigQuery",
+                        ),
+                    )
+
+            threading.Thread(target=_worker, daemon=True).start()
+
+        send_btn = ctk.CTkButton(
+            btn_row,
+            text="🚀 Send Assessment to Google Drive & BigQuery",
+            fg_color="#059669",
+            hover_color="#047857",
+            font=ctk.CTkFont(size=13, weight="bold"),
+            width=340,
+            command=_send_now,
+        )
+        send_btn.pack(side="left", padx=(0, 8))
+
+        copy_gs_btn = ctk.CTkButton(
+            btn_row,
+            text="📋 Copy Google Apps Script Receiver (Code.gs)",
+            fg_color="#0284c7",
+            hover_color="#0369a1",
+            width=290,
+            command=_copy_gs,
+        )
+        copy_gs_btn.pack(side="left")
 
     # ------------------------------------------------------------------
     # Enterprise App Inspection, Registration, & Permission Revocation

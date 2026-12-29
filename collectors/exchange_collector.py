@@ -65,6 +65,10 @@ class ExchangeDiscoveryResult:
     m365_unified_groups: List[Dict[str, Any]] = field(default_factory=list)
     distribution_lists: List[Dict[str, Any]] = field(default_factory=list)
     dynamic_groups: List[Dict[str, Any]] = field(default_factory=list)
+    security_groups: List[Dict[str, Any]] = field(default_factory=list)
+    all_groups_detailed: List[Dict[str, Any]] = field(default_factory=list)
+    group_activity_by_id: Dict[str, Dict[str, Any]] = field(default_factory=dict)
+    group_activity_by_name: Dict[str, Dict[str, Any]] = field(default_factory=dict)
     dynamic_rule_attributes: List[str] = field(default_factory=list)
     security_groups_count: int = 0
 
@@ -223,27 +227,120 @@ class ExchangeCollector:
         if res.shared_mailboxes:
             res.shared_mailbox_departments = dict(dept_counter.most_common(10))
 
-        # 5. Groups: M365 Unified Groups, Distribution Lists, Dynamic Groups
+        # 5. Groups: M365 Unified Groups, Teams Groups, Distribution Lists, Dynamic & Security Groups + Members/Owners & Activity
+        grp_act_rows = self.graph.get_report_csv("getOffice365GroupsActivityDetail", period="D180")
+        for grow in grp_act_rows:
+            gid_rep = str(grow.get("Group Id") or "").strip().lower()
+            gname_rep = str(grow.get("Group Display Name") or "").strip().lower()
+            mbx_items = int(grow.get("Exchange Total Item Count") or 0) if str(grow.get("Exchange Total Item Count") or "").strip().isdigit() else 0
+            mbx_bytes = int(grow.get("Exchange Mailbox Storage Used (Byte)") or 0) if str(grow.get("Exchange Mailbox Storage Used (Byte)") or "").strip().isdigit() else 0
+            sp_files = int(grow.get("SharePoint Total File Count") or 0) if str(grow.get("SharePoint Total File Count") or "").strip().isdigit() else 0
+            sp_bytes = int(grow.get("SharePoint Site Storage Used (Byte)") or 0) if str(grow.get("SharePoint Site Storage Used (Byte)") or "").strip().isdigit() else 0
+            mem_cnt = int(grow.get("Member Count") or 0) if str(grow.get("Member Count") or "").strip().isdigit() else 0
+            ext_cnt = int(grow.get("External Member Count") or 0) if str(grow.get("External Member Count") or "").strip().isdigit() else 0
+            last_act = str(grow.get("Last Activity Date") or "").strip()
+            owner_upn = str(grow.get("Owner Principal Name") or "").strip()
+            act_info = {
+                "groupId": gid_rep,
+                "displayName": str(grow.get("Group Display Name") or "").strip(),
+                "ownerPrincipalName": owner_upn,
+                "memberCount": mem_cnt,
+                "externalMemberCount": ext_cnt,
+                "mailboxItemCount": mbx_items,
+                "mailboxStorageBytes": mbx_bytes,
+                "sharepointFileCount": sp_files,
+                "sharepointStorageBytes": sp_bytes,
+                "lastActivityDate": last_act,
+            }
+            if gid_rep:
+                res.group_activity_by_id[gid_rep] = act_info
+            if gname_rep:
+                res.group_activity_by_name[gname_rep] = act_info
+
         groups = self.graph.get_paginated(
             "groups",
             params={
-                "$select": "id,displayName,mail,mailEnabled,securityEnabled,groupTypes,membershipRule,membershipRuleProcessingState",
+                "$select": "id,displayName,mail,mailEnabled,securityEnabled,groupTypes,membershipRule,membershipRuleProcessingState,visibility,resourceProvisioningOptions",
                 "$top": 999,
             },
             max_pages=10,
         )
+
+        # Fetch members and owners for groups via $batch (up to 100 groups in batches of 20)
+        member_batches: List[Tuple[str, str]] = []
+        owner_batches: List[Tuple[str, str]] = []
+        for g in groups[:100]:
+            gid = str(g.get("id", ""))
+            if gid:
+                member_batches.append((gid, f"/groups/{gid}/members?$select=id,displayName,userPrincipalName,mail,userType&$top=999"))
+                owner_batches.append((gid, f"/groups/{gid}/owners?$select=id,displayName,userPrincipalName,mail&$top=100"))
+
+        members_by_gid: Dict[str, List[Dict[str, Any]]] = {}
+        owners_by_gid: Dict[str, List[Dict[str, Any]]] = {}
+        if member_batches:
+            raw_mems = self.graph.execute_batch(member_batches)
+            for gid_k, body in raw_mems.items():
+                members_by_gid[gid_k] = list(body.get("value") or [])
+        if owner_batches:
+            raw_owns = self.graph.execute_batch(owner_batches)
+            for gid_k, body in raw_owns.items():
+                owners_by_gid[gid_k] = list(body.get("value") or [])
+
         rule_attrs: Set[str] = set()
         for g in groups:
+            gid = str(g.get("id", ""))
+            gname = str(g.get("displayName") or "")
             g_types = [str(t) for t in (g.get("groupTypes") or [])]
+            rpo = [str(x) for x in (g.get("resourceProvisioningOptions") or [])]
+            is_team = "Team" in rpo
             mail_enabled = bool(g.get("mailEnabled"))
             sec_enabled = bool(g.get("securityEnabled"))
             rule = str(g.get("membershipRule") or "").strip()
+            vis = str(g.get("visibility") or "Private")
+
+            mems_raw = members_by_gid.get(gid) or list(g.get("members") or [])
+            owns_raw = owners_by_gid.get(gid) or list(g.get("owners") or [])
+            member_upns: List[str] = []
+            external_count = 0
+            for m in mems_raw:
+                m_upn = str(m.get("userPrincipalName") or m.get("mail") or m.get("displayName") or "").strip()
+                if m_upn:
+                    member_upns.append(m_upn)
+                if str(m.get("userType") or "").lower() == "guest" or "#ext#" in m_upn.lower():
+                    external_count += 1
+
+            owner_upns: List[str] = []
+            for o in owns_raw:
+                o_upn = str(o.get("userPrincipalName") or o.get("mail") or o.get("displayName") or "").strip()
+                if o_upn:
+                    owner_upns.append(o_upn)
+
+            if is_team:
+                g_category = "Microsoft Team"
+            elif "DynamicMembership" in g_types:
+                g_category = "Dynamic Group"
+            elif "Unified" in g_types:
+                g_category = "M365 Unified Group"
+            elif mail_enabled:
+                g_category = "Distribution List"
+            else:
+                g_category = "Security Group"
+
             g_info = {
-                "id": str(g.get("id", "")),
-                "displayName": str(g.get("displayName") or ""),
+                "id": gid,
+                "displayName": gname,
                 "mail": str(g.get("mail") or ""),
+                "groupCategory": g_category,
+                "isTeam": is_team,
+                "visibility": vis,
                 "membershipRule": rule,
+                "membersCount": len(member_upns),
+                "externalMembersCount": external_count,
+                "memberUpns": member_upns,
+                "ownersCount": len(owner_upns),
+                "ownerUpns": owner_upns,
             }
+            res.all_groups_detailed.append(g_info)
 
             if "DynamicMembership" in g_types:
                 res.dynamic_groups.append(g_info)
@@ -255,6 +352,7 @@ class ExchangeCollector:
             elif mail_enabled:
                 res.distribution_lists.append(g_info)
             elif sec_enabled:
+                res.security_groups.append(g_info)
                 res.security_groups_count += 1
 
         res.dynamic_rule_attributes = sorted(rule_attrs)

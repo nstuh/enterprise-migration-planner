@@ -119,6 +119,7 @@ class IdentityDiscoveryResult:
 
     # Licenses
     active_skus: List[Dict[str, Any]] = field(default_factory=list)
+    sku_id_to_name: Dict[str, str] = field(default_factory=dict)
     total_paid_licenses: int = 0
     has_defender_for_o365: bool = False
     has_intune_license: bool = False
@@ -131,6 +132,7 @@ class IdentityDiscoveryResult:
     passwordless_users: int = 0
     auth_methods_counts: Dict[str, int] = field(default_factory=dict)
     enabled_auth_methods_policy: List[str] = field(default_factory=list)
+    mfa_by_upn: Dict[str, Dict[str, Any]] = field(default_factory=dict)
 
     # Enterprise Apps (SAML / OIDC / VPN / VDI / SCIM)
     saml_apps: List[str] = field(default_factory=list)
@@ -198,13 +200,17 @@ class IdentityCollector:
             if sku.get("capabilityStatus") not in ("Enabled", "Warning"):
                 continue
             part = str(sku.get("skuPartNumber", ""))
+            sku_id = str(sku.get("skuId", ""))
             consumed = int(sku.get("consumedUnits", 0))
             enabled_units = int(
                 (sku.get("prepaidUnits") or {}).get("enabled", 0)
             )
             friendly = SKU_FRIENDLY_NAMES.get(part, part)
+            if sku_id:
+                res.sku_id_to_name[sku_id] = friendly
             res.active_skus.append(
                 {
+                    "skuId": sku_id,
                     "skuPartNumber": part,
                     "friendlyName": friendly,
                     "consumedUnits": consumed,
@@ -329,12 +335,22 @@ class IdentityCollector:
         if auth_reg:
             res.mfa_total_evaluated = len(auth_reg)
             for row in auth_reg:
-                if row.get("isMfaRegistered"):
+                r_upn = str(row.get("userPrincipalName") or "").strip().lower()
+                is_mfa = bool(row.get("isMfaRegistered"))
+                is_pwdless = bool(row.get("isPasswordlessCapable"))
+                methods = [str(m) for m in (row.get("methodsRegistered") or [])]
+                if r_upn:
+                    res.mfa_by_upn[r_upn] = {
+                        "isMfaRegistered": is_mfa,
+                        "isPasswordlessCapable": is_pwdless,
+                        "methodsRegistered": methods,
+                    }
+                if is_mfa:
                     res.mfa_registered_users += 1
-                if row.get("isPasswordlessCapable"):
+                if is_pwdless:
                     res.passwordless_users += 1
-                for m in row.get("methodsRegistered") or []:
-                    method_counter[str(m)] += 1
+                for m in methods:
+                    method_counter[m] += 1
             res.auth_methods_counts = dict(method_counter.most_common(10))
 
         auth_policy = self.graph.get_json("policies/authenticationMethodsPolicy")

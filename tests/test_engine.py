@@ -190,19 +190,141 @@ class TestEnterpriseMigrationPlanner(unittest.TestCase):
         findings = RiskAdvisor().analyze(bundle)
         self.assertGreaterEqual(len(findings), 3)
 
+        # Verify Per-User Usage Inventory & Groups/Teams + Members Inventory
+        self.assertEqual(len(bundle.user_usage_inventory), 2)
+        self.assertGreaterEqual(len(bundle.groups_usage_inventory), 1)
+        first_user = bundle.user_usage_inventory[0]
+        self.assertGreater(first_user.mailbox_storage_gb, 0)
+        self.assertGreater(first_user.total_storage_gb, 0)
+        team_records = [g for g in bundle.groups_usage_inventory if g.is_team]
+        self.assertGreaterEqual(len(team_records), 1)
+        self.assertGreater(len(team_records[0].member_upns), 0)
+        self.assertIn("Teams:", team_records[0].usage_summary)
+
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             c_csv = ReportExporter.export_customer_template_csv(rows, tmp_path / "cust.csv")
             m_csv = ReportExporter.export_consultant_enriched_csv(rows, tmp_path / "matrix.csv")
+            u_csv = ReportExporter.export_user_usage_csv(bundle, tmp_path / "users.csv")
+            g_csv = ReportExporter.export_groups_teams_csv(bundle, tmp_path / "groups.csv")
             xls = ReportExporter.export_multi_tab_excel_workbook(bundle, rows, plan, findings, tmp_path / "plan.xls")
             html_rep = ReportExporter.export_executive_html_report(bundle, rows, plan, findings, tmp_path / "report.html")
 
             self.assertTrue(c_csv.exists() and c_csv.stat().st_size > 1000)
             self.assertTrue(m_csv.exists() and m_csv.stat().st_size > 1000)
+            self.assertTrue(u_csv.exists() and u_csv.stat().st_size > 200)
+            self.assertTrue(g_csv.exists() and g_csv.stat().st_size > 200)
             self.assertTrue(xls.exists() and xls.stat().st_size > 2000)
             self.assertTrue(html_rep.exists() and html_rep.stat().st_size > 2000)
+            xls_text = xls.read_text(encoding="utf-8")
+            self.assertIn("5_Users_And_Usage", xls_text)
+            self.assertIn("6_Groups_Teams_And_Members", xls_text)
+
+        # Verify Google Drive + BigQuery Report Back payload & Apps Script 302 redirect handling
+        payload = ReportExporter.build_report_back_payload(
+            bundle=bundle,
+            checklist_rows=rows,
+            plan=plan,
+            findings=findings,
+            submitted_by="admin@testcorp.com",
+            notes="Unit Test Submission",
+            app_surface="unit_test",
+            bq_project_id="test-gcp-proj",
+            bq_dataset_id="migration_discovery",
+            drive_folder_id="folder-123",
+        )
+        self.assertIn("deliverables", payload)
+        self.assertEqual(
+            set(payload["deliverables"].keys()),
+            {
+                "customerCsv",
+                "consultantCsv",
+                "userUsageCsv",
+                "groupsTeamsCsv",
+                "excelWorkbookXml",
+                "executiveHtml",
+                "snapshotJson",
+            },
+        )
+        self.assertIn("bigqueryRows", payload)
+        bq_rows = payload["bigqueryRows"]
+        self.assertEqual(bq_rows["assessmentSummary"]["organization_name"], "Test Enterprise Corp")
+        self.assertEqual(bq_rows["assessmentSummary"]["active_users"], 250)
+        self.assertEqual(len(bq_rows["checklistResponses"]), len(rows))
+        self.assertEqual(len(bq_rows["migrationWaves"]), len(plan.waves))
+        self.assertEqual(len(bq_rows["architectureRisks"]), len(findings))
+        self.assertEqual(len(bq_rows["userUsageInventory"]), 2)
+        self.assertEqual(len(bq_rows["groupsTeamsInventory"]), len(bundle.groups_usage_inventory))
+
+        gs_code = ReportExporter.get_google_apps_script_receiver_code()
+        self.assertIn("doPost", gs_code)
+        self.assertIn("BigQuery.Tabledata.insertAll", gs_code)
+        ddl_sql = ReportExporter.get_bigquery_ddl_schema()
+        self.assertIn("CREATE TABLE IF NOT EXISTS `migration_discovery.tenant_assessments`", ddl_sql)
+
+        # Simulate Google Apps Script POST -> JSON echo response using mock opener
+        import io
+        from unittest.mock import patch
+
+        captured_requests = []
+
+        class _DummyOpener:
+            def open(self, req, timeout=45):
+                captured_requests.append(req)
+                resp_bytes = json.dumps(
+                    {
+                        "ok": True,
+                        "assessmentId": payload["metadata"]["assessmentId"],
+                        "drive": {
+                            "uploaded": True,
+                            "folderUrl": "https://drive.google.com/drive/folders/mock123",
+                        },
+                        "bigquery": {
+                            "streamed": True,
+                            "projectId": "test-gcp-proj",
+                            "datasetId": "migration_discovery",
+                        },
+                    }
+                ).encode("utf-8")
+                return io.BytesIO(resp_bytes)
+
+        with patch("urllib.request.build_opener", return_value=_DummyOpener()):
+            webhook_res = ReportExporter.send_report_back_webhook(
+                "https://script.google.com/macros/s/mock/exec", payload
+            )
+            self.assertTrue(webhook_res.get("ok"))
+            self.assertEqual(
+                webhook_res["drive"]["folderUrl"],
+                "https://drive.google.com/drive/folders/mock123",
+            )
+            self.assertTrue(webhook_res["bigquery"]["streamed"])
+            self.assertEqual(len(captured_requests), 1)
+            sent_body = json.loads(captured_requests[0].data.decode("utf-8"))
+            self.assertEqual(
+                sent_body["metadata"]["assessmentId"],
+                payload["metadata"]["assessmentId"],
+            )
 
     def test_permission_revocation_proof_and_lifecycle(self) -> None:
+        from core.sso_auth import SCOPE_PROFILES, compute_scope_tier_plan
+
+        # Verify all 4 discovery levels are strictly 100% Read-Only (.Read.)
+        for ro_tier in ("minimal_bootstrap", "core_least_privilege", "standard_workloads", "full_discovery"):
+            plan_ro = compute_scope_tier_plan(ro_tier)
+            self.assertTrue(plan_ro["isStrictlyReadOnly"])
+            for sc in plan_ro["requiredScopes"]:
+                self.assertIn(".Read", sc)
+                self.assertNotIn("Write", sc)
+
+        # Verify step-up delta scopes between Level 1 (minimal_bootstrap) and Level 2 (core_least_privilege)
+        step_up_plan = compute_scope_tier_plan("core_least_privilege", "minimal_bootstrap")
+        self.assertEqual(
+            set(step_up_plan["additionalScopesNeeded"]),
+            {"Group.Read.All", "GroupMember.Read.All", "Reports.Read.All", "Place.Read.All"},
+        )
+        self.assertIsNotNone(step_up_plan["nextHigherTier"])
+        self.assertEqual(step_up_plan["nextHigherTier"]["profileKey"], "standard_workloads")
+
         sp_id = "sp-obj-99999"
         perm_url, prop_url = EntraPermissionLifecycleManager.build_entra_blade_urls(
             sp_id, DEFAULT_PUBLIC_CLIENT_ID
@@ -219,13 +341,14 @@ class TestEnterpriseMigrationPlanner(unittest.TestCase):
         self.assertIn(DEFAULT_PUBLIC_CLIENT_ID, ps_script)
 
         app_perms = EntraPermissionLifecycleManager.get_app_only_permission_names()
-        self.assertEqual(len(app_perms), 18)
+        self.assertEqual(len(app_perms), 19)
         self.assertIn("Organization.Read.All", app_perms)
+        self.assertIn("GroupMember.Read.All", app_perms)
         self.assertIn("Reports.Read.All", app_perms)
         self.assertIn("InformationProtectionPolicy.Read.All", app_perms)
 
         guide = EntraPermissionLifecycleManager.build_app_only_permissions_guide()
-        self.assertIn("STEP 2: GRANT THESE 18 READ-ONLY MICROSOFT GRAPH 'APPLICATION' PERMISSIONS", guide)
+        self.assertIn("STEP 2: GRANT THESE 19 READ-ONLY MICROSOFT GRAPH 'APPLICATION' PERMISSIONS", guide)
         self.assertIn("New-MgApplication", guide)
 
         receipt = PermissionRevocationReceipt(

@@ -72,6 +72,12 @@ APP_ONLY_REQUIRED_PERMISSIONS: List[Dict[str, str]] = [
         "purpose": "Enumerate M365 Unified Groups, Distribution Lists, Security & Dynamic Groups (/groups)",
     },
     {
+        "permission": "GroupMember.Read.All",
+        "type": "Application",
+        "category": "Core Identity & Tenant",
+        "purpose": "Read full member and owner UPN lists across all M365 Groups, Teams, and Distribution Lists (/groups/{id}/members)",
+    },
+    {
         "permission": "Directory.Read.All",
         "type": "Application",
         "category": "Core Identity & Tenant",
