@@ -553,6 +553,7 @@
         <input id="globalPortalSearch" placeholder="Kullanıcı, grup, kontrol listesi veya domain ara..." oninput="UI.handleGlobalSearch(this.value)">
       </div>
       <div id="authStatusBadge" class="badge-pill">Bağlı Değil (Demo Modu)</div>
+      <button class="secondary" style="padding:5px 11px;font-size:11.5px;border-color:#fca5a5;color:#b91c1c;background:#fef2f2;border-radius:16px;" onclick="UI.switchTab('tab-security')" title="Yetkileri Kaldırma (Revoke) ve Veri Silme Sayfasına Git">🛡️ Yetki Kaldır &amp; Veri Sil</button>
       <button class="header-icon-btn" title="Alınacak Yetkileri ve Step-Up Seviyelerini İncele" onclick="AppAuth.openPreEntraScopeModal('inspect')">🔔</button>
       <div class="user-avatar-circle" id="headerAvatarBadge" title="Aktif Oturum / Danışman Profili" onclick="UI.switchTab('tab-security')">
         <span id="headerAvatarInit">E</span>
@@ -747,8 +748,6 @@
               <span>Microsoft Entra ID / M365 Tenant Bağlantısı ve Salt-Okunur (Read-Only) Keşif</span>
             </h1>
             <div style="display:flex;gap:6px;align-items:center;">
-              <button class="secondary" style="padding:5px 10px;font-size:12px;border-color:#fca5a5;color:#b91c1c;background:#fef2f2;" onclick="UI.switchTab('tab-security')">🛡️ Yetkileri Kaldır (Revoke)</button>
-              <button class="secondary" style="padding:5px 10px;font-size:12px;" onclick="UI.openDataWipeModal(false)">🧹 Verileri Ekrandan Sil</button>
               <button id="reportBackTopBtn" style="padding:6px 12px;font-size:12px;background:var(--brand-red);" onclick="UI.openReportBackModal()">📤 Drive &amp; BigQuery'ye Gönder</button>
             </div>
           </div>
@@ -772,7 +771,6 @@
             <button class="secondary" onclick="UI.openTokenModal()">Token Yapıştır / Kurulum</button>
             <button class="green" id="runScanBtn" onclick="DiscoveryApp.runLiveDiscovery()">2. Otomatik Keşfi Başlat</button>
             <button class="secondary" onclick="DiscoveryApp.loadDemoTenant()">Demo Tenant Yükle</button>
-            <button class="red" id="revokeBtn" onclick="UI.switchTab('tab-security')" style="display:none;">Yetkileri Kaldır (Revoke)</button>
           </div>
         </div>
 
@@ -973,7 +971,59 @@
       </div>
     </div>
 
-    <div id="securityStatusContainer"></div>
+    <div id="securityStatusContainer" style="margin-bottom:16px;"></div>
+
+    <!-- DEDICATED REVOCATION SCOPES TABLE ON THIS PAGE -->
+    <div style="background:#ffffff;border:1px solid var(--border);border-radius:10px;padding:14px 16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span style="font-size:13.5px;font-weight:700;color:#111827;">📋 Yetki Kaldırma &amp; Offboarding İçin Kullanılan Microsoft Graph İzinleri</span>
+          <span style="background:#fffbeb;color:#b45309;border:1px solid #fcd34d;padding:2px 9px;border-radius:12px;font-weight:700;font-size:11px;">Keşif Seviyelerinden (1–4) Bağımsız</span>
+        </div>
+        <button class="secondary" style="border-color:#f59e0b;color:#92400e;background:#fffbeb;" onclick="AppAuth.openPreEntraScopeModal('popup', 'permission_lifecycle')">🔑 Bu Yetkileri Onayla &amp; Yetki Kaldırma Oturumu Aç</button>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:24%;">Microsoft Graph Yetkisi (Scope)</th>
+              <th style="width:20%;">Erişim Tipi</th>
+              <th style="width:18%;">Kategori</th>
+              <th style="width:38%;">Neden Alınıyor? (TR / EN)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="font-family:monospace;font-weight:700;color:#111827;">DelegatedPermissionGrant.ReadWrite.All</td>
+              <td><span style="color:#b45309;font-weight:700;">⚠️ Step-Up (Revoke Only)</span></td>
+              <td>Permission Revocation</td>
+              <td>
+                <div style="font-weight:600;color:#111827;">Yalnızca keşif sonrası OAuth2 yetkilerini API üzerinden otomatik silmek (DELETE /oauth2PermissionGrants/{id}) için kullanılır</div>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">EN: Used ONLY when executing automated API self-revocation of OAuth2 permission grants</div>
+              </td>
+            </tr>
+            <tr>
+              <td style="font-family:monospace;font-weight:700;color:#111827;">Application.ReadWrite.All</td>
+              <td><span style="color:#b45309;font-weight:700;">⚠️ Step-Up (Revoke Only)</span></td>
+              <td>Permission Revocation</td>
+              <td>
+                <div style="font-weight:600;color:#111827;">Yalnızca kurumsal uygulama (Service Principal) kaydını otomatik kaldırmak için kullanılır</div>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">EN: Used ONLY when removing a dedicated Service Principal during automated offboarding</div>
+              </td>
+            </tr>
+            <tr>
+              <td style="font-family:monospace;font-weight:700;color:#111827;">Application.Read.All, Directory.Read.All, Organization.Read.All, User.Read.All</td>
+              <td><span style="color:#047857;font-weight:700;">✓ Salt-Okunur (Read-Only)</span></td>
+              <td>Verification &amp; Audit Proof</td>
+              <td>
+                <div style="font-weight:600;color:#111827;">Aktif Service Principal ve izin kayıtlarını tespit etmek ve silme sonrası 0 yetki kaldığını doğrulamak için kullanılır</div>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">EN: Verifies 0 remaining grants after revocation to generate the CISO Offboarding Certificate</div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </div>
     </main>
   </div>
@@ -1501,7 +1551,6 @@
         const badge = document.getElementById("authStatusBadge");
         badge.className = "badge-pill connected";
         badge.textContent = `Bağlı: ${APP_STATE.sessionInfo.upn} (${APP_STATE.sessionInfo.tenantId.slice(0, 8)}...)`;
-        document.getElementById("revokeBtn").style.display = "inline-block";
         const initChar = String(APP_STATE.sessionInfo.name || APP_STATE.sessionInfo.upn || "E").trim().charAt(0).toUpperCase() || "E";
         const hInit = document.getElementById("headerAvatarInit");
         if (hInit) hInit.textContent = initChar;
@@ -3588,9 +3637,9 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
               <div style="font-size:12.5px;font-weight:700;color:#1a73e8;">⬆️ 2. Kademeli Yetki &amp; Step-Up Şeffaflığı</div>
               <div style="font-size:12px;color:#374151;margin-top:4px;line-height:1.45;">Microsoft Entra'ya gönderilmeden önce seçilen seviyenin tüm yetkileri ve bir üst seviye için gereken ek yetkiler aşağıda şeffafça listelenir.</div>
             </div>
-            <div style="background:var(--card-alt);border:1px solid var(--border);border-left:4px solid var(--brand-red);border-radius:8px;padding:12px 14px;">
-              <div style="font-size:12.5px;font-weight:700;color:var(--brand-red);">🧹 3. Yetki Kaldırma (Revoke) &amp; Veri Silme</div>
-              <div style="font-size:12px;color:#374151;margin-top:4px;line-height:1.45;">Keşif tamamlandığında tek tıkla OAuth2 izinlerini kaldırabilir, CISO sertifikası alabilir ve ekrandaki verileri onayınızla silebilirsiniz.</div>
+            <div style="background:var(--card-alt);border:1px solid var(--border);border-left:4px solid #6d28d9;border-radius:8px;padding:12px 14px;">
+              <div style="font-size:12.5px;font-weight:700;color:#6d28d9;">🌐 3. Doğrudan Tarayıcı &amp; PKCE S256 Bağlantısı</div>
+              <div style="font-size:12px;color:#374151;margin-top:4px;line-height:1.45;">OAuth2 PKCE akışı doğrudan tarayıcınız ile Microsoft Graph API arasında çalışır; üçüncü parti bir ara sunucuda kimlik bilgisi saklanmaz.</div>
             </div>
           </div>
 
@@ -3603,20 +3652,6 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
           </div>
 
           ${nextStepBanner}
-
-          <!-- DECOUPLED POST-DISCOVERY PERMISSION REVOCATION BAR -->
-          <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:11px 16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-            <div>
-              <div style="font-size:12.5px;font-weight:700;color:#92400e;">🛡️ Keşif Sonrası Yetki Kaldırma (Offboarding &amp; Revoke — Keşif Seviyelerinden Bağımsız):</div>
-              <div style="font-size:11.5px;color:#78350f;margin-top:2px;">
-                Keşif profillerinin %100 salt-okunur kalması için yetki silme izinleri (<code>DelegatedPermissionGrant.ReadWrite.All</code>) yukarıdaki açılır listeden ayrılmıştır. Keşif bittiğinde yetkileri buradan kaldırabilirsiniz.
-              </div>
-            </div>
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-              <button class="secondary" style="padding:6px 11px;font-size:11.5px;border-color:#f59e0b;color:#92400e;background:#ffffff;" onclick="AppAuth.openPreEntraScopeModal('popup', 'permission_lifecycle')">🔑 Yetki Kaldırma İzni Al (Step-Up)</button>
-              <button class="red" style="padding:6px 11px;font-size:11.5px;" onclick="UI.switchTab('tab-security')">🛡️ Yetki Yönetimi &amp; Revoke Ekranına Git &rarr;</button>
-            </div>
-          </div>
 
           <!-- CONSOLIDATED PERMISSION HEADER + DETAILED TABLE FOR SELECTED LEVEL -->
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;background:var(--card-alt);border:1px solid var(--border);border-radius:8px;padding:10px 14px;">
