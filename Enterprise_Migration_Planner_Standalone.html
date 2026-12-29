@@ -747,6 +747,7 @@
               <span>Microsoft Entra ID / M365 Tenant Bağlantısı ve Salt-Okunur (Read-Only) Keşif</span>
             </h1>
             <div style="display:flex;gap:6px;align-items:center;">
+              <button class="secondary" style="padding:5px 10px;font-size:12px;border-color:#fca5a5;color:#b91c1c;background:#fef2f2;" onclick="UI.switchTab('tab-security')">🛡️ Yetkileri Kaldır (Revoke)</button>
               <button class="secondary" style="padding:5px 10px;font-size:12px;" onclick="UI.openDataWipeModal(false)">🧹 Verileri Ekrandan Sil</button>
               <button id="reportBackTopBtn" style="padding:6px 12px;font-size:12px;background:var(--brand-red);" onclick="UI.openReportBackModal()">📤 Drive &amp; BigQuery'ye Gönder</button>
             </div>
@@ -919,16 +920,59 @@
   <div class="tab-panel" id="tab-security">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
       <div>
-        <h3 style="margin:0 0 4px 0;">Microsoft Entra Enterprise Application &amp; Verifiable Permission Revocation</h3>
-        <div style="font-size:12.5px;color:var(--muted);">Inspect active <code>oauth2PermissionGrants</code> in the customer tenant and revoke all permissions in 1 click when discovery is complete.</div>
+        <h3 style="margin:0 0 4px 0;">🛡️ Microsoft Entra Yetki Kaldırma (Revoke), Offboarding &amp; Veri Silme</h3>
+        <div style="font-size:12.5px;color:var(--muted);">Keşif profillerinden (Seviye 1–4) bağımsız olarak müşteri tenant'ındaki aktif <code>oauth2PermissionGrants</code> izinlerini inceleyin, API üzerinden kaldırın ve CISO sertifikası üretin.</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="secondary" onclick="AppAuth.openPreEntraScopeModal('inspect')">🔍 View Scope Tiers &amp; Step-Up Delta</button>
-        <button class="secondary" onclick="PermissionManager.inspectLiveStatus()">Inspect Active Tenant Grants</button>
-        <button class="red" style="background:#be123c;" onclick="UI.openDataWipeModal(false)">🧹 Wipe Screen &amp; Memory Data</button>
-        <button class="red" onclick="PermissionManager.revokeAllPermissions()">Revoke All Tenant Permissions &amp; Generate CISO Certificate</button>
+        <button class="secondary" onclick="AppAuth.openPreEntraScopeModal('popup', 'permission_lifecycle')">🔑 1. Yetki Kaldırma İzni Al (Step-Up SSO)</button>
+        <button class="secondary" onclick="PermissionManager.inspectLiveStatus()">🔍 Aktif Tenant İzinlerini Sorgula</button>
+        <button class="red" onclick="PermissionManager.revokeAllPermissions()">🛡️ 2. Tüm Tenant Yetkilerini Kaldır (Revoke) &amp; Sertifika Üret</button>
+        <button class="red" style="background:#be123c;" onclick="UI.openDataWipeModal(false)">🧹 3. Ekrandaki Verileri Sil</button>
       </div>
     </div>
+
+    <!-- DECOUPLED PERMISSION REVOCATION WORKFLOW CARDS -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:16px;">
+      <div style="background:var(--card-alt);border:1px solid var(--border);border-left:4px solid #d97706;border-radius:8px;padding:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="font-size:12.5px;font-weight:800;color:#b45309;">ADIM 1: YETKİ KALDIRMA İZNİ (STEP-UP)</span>
+          <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px;background:#fef3c7;color:#92400e;">Keşiften Bağımsız</span>
+        </div>
+        <div style="font-size:12px;color:#374151;line-height:1.45;margin-bottom:10px;">
+          Keşif seviyeleri (Seviye 1–4) %100 salt-okunur olduğu için OAuth2 izinlerini API ile silmez. Otomatik API silme işlemi için yalnızca bu aşamada <code>DelegatedPermissionGrant.ReadWrite.All</code> yetkisi istenir.
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="secondary" style="font-size:11.5px;padding:6px 10px;" onclick="AppAuth.openPreEntraScopeModal('popup', 'permission_lifecycle')">🔑 Yetki Kaldırma İzinlerini İncele &amp; Giriş Yap (Popup)</button>
+          <button class="secondary" style="font-size:11.5px;padding:6px 10px;" onclick="AppAuth.openPreEntraScopeModal('redirect', 'permission_lifecycle')">Giriş (Redirect)</button>
+        </div>
+      </div>
+
+      <div style="background:var(--card-alt);border:1px solid var(--border);border-left:4px solid var(--brand-red);border-radius:8px;padding:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="font-size:12.5px;font-weight:800;color:var(--brand-red);">ADIM 2: OAUTH2 İZİNLERİNİ KALDIR (REVOKE)</span>
+          <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px;background:#fef2f2;color:#991b1b;">DELETE /oauth2PermissionGrants</span>
+        </div>
+        <div style="font-size:12px;color:#374151;line-height:1.45;margin-bottom:10px;">
+          Müşteri tenant'ındaki tüm aktif OAuth2 izin kayıtlarını Graph API üzerinden siler, yerel erişim token'ını imha eder ve denetçi (CISO) kanıt sertifikası oluşturur.
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="red" style="font-size:11.5px;padding:6px 12px;" onclick="PermissionManager.revokeAllPermissions()">🛡️ Tüm Tenant Yetkilerini Kaldır (Revoke)</button>
+          <a href="https://entra.microsoft.com/#view/Microsoft_AAD_IAM/StartboardApplicationsMenuBlade/~/AppAppsPreview" target="_blank" style="font-size:11.5px;font-weight:700;color:var(--brand-red);display:inline-flex;align-items:center;padding:4px 6px;">Entra Portal'da Aç &rarr;</a>
+        </div>
+      </div>
+
+      <div style="background:var(--card-alt);border:1px solid var(--border);border-left:4px solid #059669;border-radius:8px;padding:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="font-size:12.5px;font-weight:800;color:#047857;">ADIM 3: EKRANDAKİ VERİLERİ SİL</span>
+          <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px;background:#d1fae5;color:#065f46;">Revoke Öncesi veya Sonrası</span>
+        </div>
+        <div style="font-size:12px;color:#374151;line-height:1.45;margin-bottom:10px;">
+          Keşfedilen kullanıcı, grup, Teams ve kontrol listesi verilerini yetki kaldırma işleminden önce veya sonra onayınızla ekrandan ve tarayıcı belleğinden tamamen temizler.
+        </div>
+        <button class="secondary" style="font-size:11.5px;padding:6px 12px;border-color:#10b981;color:#047857;" onclick="UI.openDataWipeModal(false)">🧹 Verileri Ekrandan ve Bellekten Sil</button>
+      </div>
+    </div>
+
     <div id="securityStatusContainer"></div>
   </div>
     </main>
@@ -945,8 +989,8 @@
         <button class="secondary" onclick="UI.closeScopeReviewModal()">Kapat</button>
       </div>
 
-      <div style="background:var(--card-alt);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:12px;">
-        <label style="font-size:12px;color:var(--brand-red);font-weight:700;display:block;margin-bottom:6px;">Çalıştırma Stili / Yetki Seviyesi Seçimi (Execution Style):</label>
+      <div id="modalScopeSelectorBox" style="background:var(--card-alt);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:12px;">
+        <label id="modalScopeSelectLabel" style="font-size:12px;color:var(--brand-red);font-weight:700;display:block;margin-bottom:6px;">Çalıştırma Stili / Salt-Okunur Keşif Seviyesi Seçimi (Execution Style):</label>
         <select id="modalScopeSelect" style="width:100%;font-weight:600;" onchange="AppAuth.syncScopeSelectFromModal(this.value)">
           <option value="minimal_bootstrap">Seviye 1: Temel Dizin &amp; Kullanıcı Okuma (4 Salt-Okunur Yetki)</option>
           <option value="core_least_privilege">Seviye 2: Kullanıcı, Grup/Teams Üyeleri &amp; Kullanım Raporları (8 Salt-Okunur Yetki)</option>
@@ -1196,11 +1240,11 @@
       },
       permission_lifecycle: {
         level: 5,
-        title: "Level 5 (Step-Up): Automated API Grant Revocation (Includes ReadWrite Grant Deletion)",
-        titleTr: "Seviye 5 (Üst Seviye / Step-Up): API Üzerinden Otomatik Yetki Kaldırma (Revoke)",
+        title: "Step-Up Offboarding: Automated API Grant Revocation (Includes ReadWrite Grant Deletion)",
+        titleTr: "Yetki Kaldırma & Offboarding (API Üzerinden Otomatik OAuth2 İzin Silme)",
         cardTitleTr: "API Üzerinden Otomatik Yetki Kaldırma (Revoke)",
         readOnly: false,
-        summary: "Yalnızca keşif tamamlandıktan sonra OAuth2 izinlerini Graph API DELETE ile otomatik kaldırmak için kullanılır."
+        summary: "Keşif seviyelerinden bağımsızdır; yalnızca keşif tamamlandıktan sonra OAuth2 izinlerini Graph API DELETE ile otomatik kaldırmak için kullanılır."
       }
     };
 
@@ -1244,7 +1288,8 @@
       findings: [],
       permissionReceipt: null,
       dataWipedAtIso: null,
-      pendingAuthMode: "popup"
+      pendingAuthMode: "popup",
+      pendingProfileOverride: null
     };
 
     const AppAuth = {
@@ -1273,7 +1318,8 @@
         const tenant = (document.getElementById("tenantInput").value || "organizations").trim();
         const clientId = (document.getElementById("clientIdInput").value || DEFAULT_SPA_CLIENT_ID).trim();
         localStorage.setItem("emp_spa_client_id", clientId);
-        const profile = document.getElementById("scopeSelect").value || "full_discovery";
+        const profile = APP_STATE.pendingProfileOverride || document.getElementById("scopeSelect").value || "full_discovery";
+        APP_STATE.pendingProfileOverride = null;
         const scopes = SCOPE_PROFILES[profile] || SCOPE_PROFILES.full_discovery;
         const promptConsent = document.getElementById("adminConsentChk").checked;
         const { verifier, challenge } = await this.generatePkcePair();
@@ -1330,14 +1376,27 @@
           nextTier
         };
       },
-      openPreEntraScopeModal(mode = "popup") {
+      openPreEntraScopeModal(mode = "popup", overrideProfile = null) {
         APP_STATE.pendingAuthMode = mode;
-        const curProfile = document.getElementById("scopeSelect").value || "full_discovery";
-        document.getElementById("modalScopeSelect").value = curProfile;
+        APP_STATE.pendingProfileOverride = overrideProfile;
+        const curProfile = overrideProfile || document.getElementById("scopeSelect").value || "full_discovery";
+        const selEl = document.getElementById("modalScopeSelect");
+        const lblEl = document.getElementById("modalScopeSelectLabel");
+        if (overrideProfile === "permission_lifecycle") {
+          if (selEl) selEl.style.display = "none";
+          if (lblEl) lblEl.style.display = "none";
+        } else {
+          if (selEl) {
+            selEl.style.display = "block";
+            selEl.value = curProfile;
+          }
+          if (lblEl) lblEl.style.display = "block";
+        }
         UI.renderPreEntraScopeModal(curProfile);
         document.getElementById("scopeReviewModal").classList.add("open");
       },
       syncScopeSelectFromModal(profileKey) {
+        APP_STATE.pendingProfileOverride = null;
         document.getElementById("scopeSelect").value = profileKey;
         UI.renderScopePreviewBanner();
         UI.renderPreEntraScopeModal(profileKey);
@@ -3535,15 +3594,29 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
             </div>
           </div>
 
-          <!-- 5-TIER INTERACTIVE SELECTOR CARDS -->
+          <!-- 4-TIER READ-ONLY INTERACTIVE SELECTOR CARDS -->
           <div style="margin-bottom:14px;">
-            <div style="font-size:13px;font-weight:700;color:#111827;margin-bottom:8px;">Çalıştırma Stilleri ve Seviye Karşılaştırması (Seviye Seçmek İçin Tıklayın):</div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:10px;">
+            <div style="font-size:13px;font-weight:700;color:#111827;margin-bottom:8px;">Salt-Okunur Keşif Seviyeleri (Seviye 1–4 — Seçmek İçin Tıklayın):</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">
               ${tierCardsHtml}
             </div>
           </div>
 
           ${nextStepBanner}
+
+          <!-- DECOUPLED POST-DISCOVERY PERMISSION REVOCATION BAR -->
+          <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:11px 16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div>
+              <div style="font-size:12.5px;font-weight:700;color:#92400e;">🛡️ Keşif Sonrası Yetki Kaldırma (Offboarding &amp; Revoke — Keşif Seviyelerinden Bağımsız):</div>
+              <div style="font-size:11.5px;color:#78350f;margin-top:2px;">
+                Keşif profillerinin %100 salt-okunur kalması için yetki silme izinleri (<code>DelegatedPermissionGrant.ReadWrite.All</code>) yukarıdaki açılır listeden ayrılmıştır. Keşif bittiğinde yetkileri buradan kaldırabilirsiniz.
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <button class="secondary" style="padding:6px 11px;font-size:11.5px;border-color:#f59e0b;color:#92400e;background:#ffffff;" onclick="AppAuth.openPreEntraScopeModal('popup', 'permission_lifecycle')">🔑 Yetki Kaldırma İzni Al (Step-Up)</button>
+              <button class="red" style="padding:6px 11px;font-size:11.5px;" onclick="UI.switchTab('tab-security')">🛡️ Yetki Yönetimi &amp; Revoke Ekranına Git &rarr;</button>
+            </div>
+          </div>
 
           <!-- CONSOLIDATED PERMISSION HEADER + DETAILED TABLE FOR SELECTED LEVEL -->
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;background:var(--card-alt);border:1px solid var(--border);border-radius:8px;padding:10px 14px;">
@@ -3605,7 +3678,9 @@ Write-Host "Copy this Multi-Tenant SPA Client ID into index.html: $($app.AppId)"
         deltaBox.innerHTML = deltaHtml;
 
         document.getElementById("modalScopeTableTitle").textContent =
-          `Seviye ${plan.meta.level} İçin Microsoft Entra'dan Alınacak Yetkiler (${plan.targetScopes.length} Scope):`;
+          profileKey === "permission_lifecycle"
+            ? `Yetki Kaldırma (Revoke) İşlemi İçin Microsoft Entra'dan Alınacak Yetkiler (${plan.targetScopes.length} Scope):`
+            : `Seviye ${plan.meta.level} İçin Microsoft Entra'dan Alınacak Yetkiler (${plan.targetScopes.length} Scope):`;
 
         const grantedSet = new Set(plan.alreadyGranted);
         document.getElementById("modalScopeTableBody").innerHTML = plan.targetDetails.map(d => {
